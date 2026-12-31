@@ -5,6 +5,7 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
+import { stripTypeScriptTypes } from "node:module";
 import type { ScanCard } from "../src/types.ts";
 import type { CorpusLabel } from "../bench/metrics.ts";
 import { createAuth } from "./auth.ts";
@@ -17,7 +18,7 @@ import { ConfigError } from "./config.ts";
 import type { CollectorConfig } from "./config.ts";
 import { HttpError, parseJson, readBody, send, sendJson } from "./http.ts";
 import { InvalidJpegError, stripJpegMetadata } from "./jpeg.ts";
-import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseLabel } from "./labels.ts";
+import { CONDITIONS, LabelError, LANGUAGES, NOTE_MAX, parseCapture, parseLabel, parseStraightened, parseZoom } from "./labels.ts";
 import { openStore, PHOTO_ID } from "./store.ts";
 import type { PhotoRecord, PhotoStore } from "./store.ts";
 
@@ -30,8 +31,14 @@ const STATIC_FILES: Record<string, [file: string, type: string]> = {
   "/app.js": ["app.js", "text/javascript; charset=utf-8"],
   "/api.js": ["api.js", "text/javascript; charset=utf-8"],
   "/dom.js": ["dom.js", "text/javascript; charset=utf-8"],
+  "/filter.js": ["filter.js", "text/javascript; charset=utf-8"],
   "/label-form.js": ["label-form.js", "text/javascript; charset=utf-8"],
   "/image.js": ["image.js", "text/javascript; charset=utf-8"],
+  "/queue.js": ["queue.js", "text/javascript; charset=utf-8"],
+  "/detect.js": ["detect.js", "text/javascript; charset=utf-8"],
+  "/auto-camera.js": ["auto-camera.js", "text/javascript; charset=utf-8"],
+  "/straighten.js": ["straighten.js", "text/javascript; charset=utf-8"],
+  "/straighten-worker.js": ["straighten-worker.js", "text/javascript; charset=utf-8"],
 };
 
 interface Context {
@@ -90,6 +97,9 @@ function corpusLabel(record: PhotoRecord): CorpusLabel {
     // « Autre » n'est pas une langue que le banc pourrait deviner.
     language: record.language === "xx" ? null : record.language,
     ...(note ? { note } : {}),
+    ...(record.capture ? { capture: record.capture } : {}),
+    ...(record.zoom ? { zoom: record.zoom } : {}),
+    ...(record.straightened ? { straightened: record.straightened } : {}),
   };
 }
 
@@ -139,7 +149,12 @@ const putPhoto: Handler = async (context, request) => {
   if (req.headers["content-type"] !== "image/jpeg") throw new HttpError(415, "Only JPEG is accepted.");
   const body = await readBody(req, MAX_UPLOAD_BYTES);
   const label = parseLabel(headerLabel(req), context.cards);
-  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name);
+  const shot = {
+    capture: parseCapture(req.headers["x-capture"]),
+    zoom: parseZoom(req.headers["x-zoom"]),
+    straightened: parseStraightened(req.headers["x-straightened"]),
+  };
+  const outcome = await context.store.put(id, stripJpegMetadata(body), label, request.user.name, shot);
   if (!("record" in outcome)) {
     const [status, message] = PUT_REFUSALS[outcome.status];
     throw new HttpError(status, message);
@@ -174,7 +189,7 @@ function listBenches(context: Context, res: ServerResponse): void {
     const selected = bench.select(photos);
     const extensions = new Set(selected.map((photo) => photo.setCode).filter(Boolean)).size;
     const { name, label, description, target } = bench;
-    return { name, label, description, target, count: selected.length, extensions };
+    return { name, label, description, target, count: selected.length, auto: selected.filter((photo) => photo.capture === "auto").length, extensions };
   });
   sendJson(res, 200, benches);
 }
@@ -288,7 +303,20 @@ async function loadAssets(): Promise<Context["assets"]> {
     const body = await readFile(new URL(`./public/${file}`, import.meta.url));
     return [path, { body, type }] as const;
   });
-  return new Map(await Promise.all(entries));
+  return new Map([...(await Promise.all(entries)), ...(await Promise.all(LIBRARY_FILES.map(libraryAsset)))]);
+}
+
+/** La localisation de la librairie, servie à la page : les types retirés, sans copie à tenir. */
+const LIBRARY_FILES: [path: string, file: string][] = [
+  ["/locate-card.js", "locateCard.ts"],
+  ["/corners.js", "corners.ts"],
+];
+
+async function libraryAsset([path, file]: [string, string]) {
+  const source = await readFile(new URL(`../src/locate/${file}`, import.meta.url), "utf8");
+  // Les imports entre ces fichiers visent les noms servis.
+  const served = stripTypeScriptTypes(source).replaceAll('"./corners.ts"', '"./corners.js"');
+  return [path, { body: Buffer.from(served), type: "text/javascript; charset=utf-8" }] as const;
 }
 
 export interface Collector {

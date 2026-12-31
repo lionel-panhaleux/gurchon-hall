@@ -52,11 +52,41 @@
       </details>
       <div class="row">
         <button type="button" id="take" class="primary">Take a photo</button>
+        <button type="button" id="auto">Auto capture</button>
         <button type="button" id="pick">Choose from gallery</button>
       </div>
+      <label class="check"><input type="checkbox" id="burst"> Burst: keep shooting with auto capture, label later</label>
       <input type="file" id="camera" accept="image/*" capture="environment" hidden>
-      <input type="file" id="gallery" accept="image/*" hidden>
+      <input type="file" id="gallery" accept="image/*" multiple hidden>
+      <div id="camera-panel" hidden>
+        <p id="camera-hint" role="status"></p>
+        <div class="viewfinder">
+          <video id="camera-video" autoplay muted playsinline></video>
+          <svg id="camera-guide" aria-hidden="true"><rect id="camera-frame" rx="8" /></svg>
+          <div id="camera-flash" aria-hidden="true"></div>
+        </div>
+        <div class="field" id="camera-zoom-field" hidden>
+          <label for="camera-zoom">Zoom <output id="camera-zoom-value"></output></label>
+          <input type="range" id="camera-zoom" aria-describedby="camera-zoom-hint">
+          <p class="hint" id="camera-zoom-hint">Blurry edges or a bulging card? Zoom in and hold the phone farther away.</p>
+        </div>
+        <div class="field" id="camera-lens-field" hidden>
+          <label for="camera-lens">Camera</label>
+          <select id="camera-lens"></select>
+        </div>
+        <p id="camera-readout" class="hint" aria-hidden="true"></p>
+        <div class="row">
+          <button type="button" id="camera-shoot">Shoot now</button>
+          <button type="button" id="camera-cancel">Cancel</button>
+        </div>
+      </div>
+      <div id="queue" class="row" hidden>
+        <p id="queue-count"></p>
+        <button type="button" id="discard">Discard this photo</button>
+      </div>
       <img id="preview" alt="Preview of the photo to upload" hidden>
+      <p class="hint" id="straighten-status" role="status" hidden></p>
+      <label class="check" id="straighten-field" hidden><input type="checkbox" id="straighten" checked> <span id="straighten-label"></span></label>
       <form id="add-form">
         <div id="add-label"></div>
         <label class="check"><input type="checkbox" id="keep"> Keep this card for the next photo</label>
@@ -69,7 +99,11 @@
     </section>
 
     <section id="view-photos" aria-label="Uploaded photos" hidden>
-      <p id="photos-count"></p>
+      <div class="field">
+        <label for="photos-filter">Search the photos</label>
+        <input id="photos-filter" type="search" autocomplete="off" placeholder="Card, set, language, condition…">
+      </div>
+      <p id="photos-count" role="status"></p>
       <ul id="photos" class="cards"></ul>
     </section>
   </main>

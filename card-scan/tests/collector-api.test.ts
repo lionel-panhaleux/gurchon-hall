@@ -40,7 +40,7 @@ describe("accès", () => {
   });
 
   it("sert la page avec ses en-têtes de protection", async () => {
-    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js"]) {
+    for (const path of ["/", "/style.css", "/app.js", "/api.js", "/dom.js", "/label-form.js", "/image.js", "/straighten.js", "/straighten-worker.js", "/locate-card.js", "/corners.js"]) {
       const response = await fetch(`${server.url}${path}`);
       expect(response.status, path).toBe(200);
       expect(response.headers.get("x-robots-tag")).toContain("noindex");
@@ -48,6 +48,13 @@ describe("accès", () => {
       expect(response.headers.get("referrer-policy")).toBe("no-referrer");
       expect(response.headers.get("content-security-policy")).not.toContain("unsafe");
     }
+  });
+
+  it("sert la localisation de la librairie en JavaScript", async () => {
+    const source = await (await fetch(`${server.url}/locate-card.js`)).text();
+    expect(source).toContain("export function locateCard(image");
+    expect(source).not.toContain("interface GrayImage");
+    expect(source).toContain('from "./corners.js"');
   });
 
   it("refuse tout le reste de l'API sans session", async () => {
@@ -67,7 +74,7 @@ describe("accès", () => {
     const benches = (await response.json()) as object[];
     expect(benches).toContainEqual(expect.objectContaining({ name: "all-fr", count: 1, target: 100 }));
     for (const bench of benches) {
-      expect(Object.keys(bench).sort()).toEqual(["count", "description", "extensions", "label", "name", "target"]);
+      expect(Object.keys(bench).sort()).toEqual(["auto", "count", "description", "extensions", "label", "name", "target"]);
     }
     expect((await server.api("/api/benches", { method: "POST" })).status).toBe(401);
   });
@@ -278,5 +285,62 @@ describe("configuration", () => {
     await expect(readConfig({ ...env, COLLECTOR_DATA_DIR: "" })).rejects.toThrow("COLLECTOR_DATA_DIR");
     await expect(readConfig({ ...env, COLLECTOR_PORT: "abc" })).rejects.toThrow("COLLECTOR_PORT");
     await expect(readConfig({ ...env, COLLECTOR_SECURE_COOKIE: "non" })).rejects.toThrow(ConfigError);
+  });
+});
+
+describe("mode de prise de vue", () => {
+  const id = "0a0a0a0a-1111-4222-8333-444444444444";
+  const label = { cardId: conditioning.id };
+  const send = (server: Harness, capture: string) =>
+    server.api(`/api/photos/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "image/jpeg",
+        "X-Card-Label": encodeURIComponent(JSON.stringify(label)),
+        "X-Capture": capture,
+        "X-Zoom": "2.00",
+      },
+      body: jpeg(),
+    });
+
+  it("garde l'angle appliqué avant l'envoi et refuse un angle illisible", async () => {
+    const server = await startCollector();
+    const put = (angle: string) =>
+      server.api(`/api/photos/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "image/jpeg",
+          "X-Card-Label": encodeURIComponent(JSON.stringify(label)),
+          "X-Straightened": angle,
+        },
+        body: jpeg(),
+      });
+    try {
+      for (const angle of ["0", "400", "droit"]) expect((await put(angle)).status, angle).toBe(400);
+      expect((await put("-2.25")).status).toBe(201);
+      const labels = await (await server.api("/api/benches/all/labels")).json();
+      expect(labels).toMatchObject([{ straightened: -2.25 }]);
+    } finally {
+      await server.stop();
+    }
+  });
+
+  it("se garde à l'envoi, se retrouve dans le banc et survit à une correction", async () => {
+    const server = await startCollector();
+    try {
+      expect((await send(server, "magie")).status).toBe(400);
+      expect((await send(server, "auto")).status).toBe(201);
+      const patched = await server.api(`/api/photos/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ note: "corrigée", capture: "gallery" }),
+      });
+      expect(await patched.json()).toMatchObject({ capture: "auto", note: "corrigée" });
+      const labels = await (await server.api("/api/benches/all/labels")).json();
+      expect(labels).toMatchObject([{ capture: "auto", zoom: 2 }]);
+      const benches = await (await server.api("/api/benches")).json();
+      expect(benches[0]).toMatchObject({ name: "all", count: 1, auto: 1 });
+    } finally {
+      await server.stop();
+    }
   });
 });

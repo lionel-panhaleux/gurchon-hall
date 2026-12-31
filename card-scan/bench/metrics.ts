@@ -1,5 +1,12 @@
 import type { ScanResult } from "../src/types.ts";
 
+/**
+ * Comment la photo a été prise : déclenchement automatique, bouton de la visée,
+ * appareil photo du téléphone ou galerie.
+ */
+export const CAPTURES = ["auto", "shutter", "camera", "gallery"] as const;
+export type Capture = (typeof CAPTURES)[number];
+
 /** Une photo du jeu d'étude et ce qu'on devrait y trouver (`labels.json`). */
 export interface CorpusLabel {
   file: string;
@@ -10,9 +17,17 @@ export interface CorpusLabel {
   /** Code de langue (`en`, `fr`…), nul si on ne le connaît pas. */
   language?: string | null;
   note?: string;
+  /** Absent sur les photos d'avant la marque. */
+  capture?: Capture;
+  /** Zoom de la prise ; absent quand on l'ignore. */
+  zoom?: number;
+  /** Angle appliqué avant l'envoi, en degrés ; absent sur une photo envoyée telle quelle. */
+  straightened?: number;
 }
 
 export interface SampleOutcome {
+  /** Les lignes lues, pour rejouer l'interprétation sans relire la photo. */
+  lines?: string[];
   file: string;
   cardId: number;
   /** Rang de la bonne carte parmi les propositions (1 = en tête), nul si absente. */
@@ -25,6 +40,8 @@ export interface SampleOutcome {
   languageHint: string | null;
   ocrMs: number;
   matchMs: number;
+  capture?: Capture;
+  zoom?: number;
 }
 
 export interface BenchMetrics {
@@ -67,6 +84,8 @@ export function outcomeOf(label: CorpusLabel, result: ScanResult): SampleOutcome
     languageHint: result.languageHint,
     ocrMs: Math.round(result.ocrMs),
     matchMs: Math.round(result.matchMs),
+    ...(label.capture ? { capture: label.capture } : {}),
+    ...(label.zoom ? { zoom: label.zoom } : {}),
   };
 }
 
@@ -102,6 +121,24 @@ export function computeMetrics(outcomes: SampleOutcome[]): BenchMetrics {
     matchMsMean: mean(matchTimes),
     matchMsMax: total === 0 ? 0 : Math.max(...matchTimes),
   };
+}
+
+/** Les mêmes taux, séparés par mode de prise de vue ; `unknown` sans marque. Pure. */
+export function metricsByCapture(outcomes: SampleOutcome[]): Record<string, BenchMetrics> {
+  const groups = [...CAPTURES, undefined].map(
+    (capture) => [capture ?? "unknown", outcomes.filter((o) => o.capture === capture)] as const,
+  );
+  return Object.fromEntries(
+    groups.filter(([, group]) => group.length > 0).map(([name, group]) => [name, computeMetrics(group)]),
+  );
+}
+
+/** Les mêmes taux par valeur de zoom (`2x`), `unknown` sans valeur. Pure. */
+export function metricsByZoom(outcomes: SampleOutcome[]): Record<string, BenchMetrics> {
+  const zooms = [...new Set(outcomes.map((o) => o.zoom))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+  return Object.fromEntries(
+    zooms.map((zoom) => [zoom ? `${zoom}x` : "unknown", computeMetrics(outcomes.filter((o) => o.zoom === zoom))]),
+  );
 }
 
 /** Les taux qui ne doivent pas baisser d'un essai à l'autre. */

@@ -1,16 +1,47 @@
 // Page de collecte : connexion, ajout d'une photo, avancement des bancs, photos envoyées.
 import { call } from "./api.js";
+import { createAutoCamera } from "./auto-camera.js";
 import { announce, button, byId, el } from "./dom.js";
 import { prepareJpeg } from "./image.js";
 import { createLabelForm } from "./label-form.js";
+import { openQueue } from "./queue.js";
+import { straighten } from "./straighten.js";
+import { matches } from "./filter.js";
 
 let options = null;
 let addForm = null;
 let editForm = null;
 let editing = null;
-/** La photo à envoyer. Son id est fixé au choix : un nouvel essai ne fait pas de doublon. */
-let pending = null;
-let picked = 0;
+/**
+ * La file des photos à étiqueter. La plus ancienne est à l'écran ; son id, fixé à
+ * la prise, évite un doublon si l'envoi est retenté.
+ */
+let queue = null;
+let shown = null;
+/** Le redressement de la photo à l'écran : promesse de `{ blob, angle }`, ou de nul. */
+let straightening = Promise.resolve(null);
+/** Les photos affichées, avec le texte sur lequel on les cherche. */
+let listed = [];
+const STRAIGHTEN_STATUS = {
+  searching: "Looking for the card…",
+  straight: "Card already straight: photo will be sent as taken.",
+  "not-found": "Card not found: photo will be sent as taken.",
+  failed: "Straightening failed on this device: photo will be sent as taken.",
+  timeout: "Straightening took too long: photo will be sent as taken.",
+};
+
+function showStraightenStatus(status) {
+  const line = byId("straighten-status");
+  line.textContent = STRAIGHTEN_STATUS[status] ?? "";
+  line.hidden = !line.textContent;
+}
+const autoCamera = createAutoCamera({
+  onPhoto: async (blob, mode, zoom) => {
+    if (await usePhoto(blob, mode, zoom)) announce("");
+  },
+  onBusy: announce,
+  onError: announce,
+});
 
 /** `crypto.randomUUID` manque hors https, sur un essai en réseau local. */
 function newId() {
@@ -32,6 +63,7 @@ async function showPublicProgress() {
 }
 
 function showLogin() {
+  autoCamera.stop();
   showPublicProgress();
   byId("login").hidden = false;
   byId("main").hidden = true;
@@ -41,7 +73,8 @@ function showLogin() {
 
 /** Une autre personne se connecte sur le même appareil : rien ne lui reste de la précédente. */
 function forget() {
-  setPending(null);
+  queue = null;
+  showNext();
   addForm.next(false);
   byId("photos").replaceChildren();
   open("add");
@@ -65,55 +98,90 @@ async function start() {
   byId("main").hidden = false;
   byId("logout").hidden = false;
   byId("logout").textContent = `Sign out (${options.user.name})`;
+  queue ??= await openQueue(options.user.name);
+  showNext();
 }
 
-function setPending(next) {
+/** Affiche la plus ancienne photo de la file, et combien il en reste. */
+function showNext() {
+  const next = queue?.items[0] ?? null;
   const preview = byId("preview");
-  if (pending) URL.revokeObjectURL(preview.src);
-  pending = next;
+  byId("queue").hidden = !next;
+  byId("queue-count").textContent = next ? `${queue.items.length} to label, oldest first.` : "";
+  if (next === shown) return;
+  shown = next;
   preview.hidden = !next;
-  if (next) preview.src = URL.createObjectURL(next.blob);
+  showPreview(next?.blob);
+  byId("straighten-field").hidden = true;
+  byId("straighten").checked = true;
+  showStraightenStatus(next ? "searching" : null);
+  straightening = next ? straighten(next.blob) : Promise.resolve(null);
+  straightening.then((result) => {
+    // La photo a pu changer pendant le calcul.
+    if (shown !== next || !result) return;
+    showStraightenStatus(result.status);
+    if (!result.blob) return;
+    byId("straighten-label").textContent = `Straightened by ${result.angle}° (untick to send the photo as taken)`;
+    byId("straighten-field").hidden = false;
+    showPreview(byId("straighten").checked ? result.blob : next.blob);
+  });
+}
+
+function showPreview(blob) {
+  const preview = byId("preview");
+  if (preview.src) URL.revokeObjectURL(preview.src);
+  if (blob) preview.src = URL.createObjectURL(blob);
   else preview.removeAttribute("src");
 }
 
-async function choose(input) {
-  const file = input.files[0];
-  input.value = "";
-  if (!file) return;
-  const turn = ++picked;
-  byId("save").disabled = true;
-  announce("Preparing the photo…");
+async function usePhoto(file, capture, zoom) {
   try {
     const blob = await prepareJpeg(file);
-    if (turn !== picked) return;
-    setPending({ id: newId(), blob });
-    announce("");
+    await queue.add({ id: newId(), blob, capture, zoom });
+    showNext();
+    return true;
   } catch {
-    if (turn === picked) announce("This image can't be read here. Try a JPEG.");
-  } finally {
-    if (turn === picked) byId("save").disabled = false;
+    announce("This image can't be read here. Try a JPEG.");
+    return false;
   }
+}
+
+async function choose(input) {
+  const files = [...input.files];
+  input.value = "";
+  if (!files.length) return;
+  announce("Preparing…");
+  let failed = false;
+  // Une à une : plusieurs grandes images à la fois saturent un téléphone.
+  for (const file of files) failed = !(await usePhoto(file, input.id)) || failed;
+  if (!failed) announce("");
+}
+
+/** Retire la photo de la file et prépare le formulaire pour la suivante. */
+async function drop(id) {
+  await queue.remove(id);
+  showNext();
+  addForm.next(byId("keep").checked);
 }
 
 async function save(event) {
   event.preventDefault();
   const label = addForm.value();
-  if (!pending) return announce("Take or choose a photo first.");
+  const sent = shown;
+  if (!sent) return announce("Take or choose a photo first.");
   if (!label) return announce("Choose the card.");
-  const sent = pending;
   byId("save").disabled = true;
   announce("Uploading…");
   try {
+    const found = await straightening;
+    const result = found?.blob && byId("straighten").checked ? found : null;
     const photo = await call(`/api/photos/${sent.id}`, {
       method: "PUT",
-      body: sent.blob,
-      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)) },
+      body: result?.blob ?? sent.blob,
+      headers: { "Content-Type": "image/jpeg", "X-Card-Label": encodeURIComponent(JSON.stringify(label)), "X-Capture": sent.capture, ...(sent.zoom ? { "X-Zoom": sent.zoom.toFixed(2) } : {}), ...(result ? { "X-Straightened": String(result.angle) } : {}) },
     });
-    // Une autre photo a pu être choisie pendant l'envoi : elle reste.
-    if (pending === sent) {
-      setPending(null);
-      addForm.next(byId("keep").checked);
-    }
+    // La photo a pu être écartée pendant l'envoi.
+    if (shown === sent) await drop(sent.id);
     announce(`Saved: ${photo.cardName}.`);
   } catch (error) {
     announce(error.message);
@@ -122,22 +190,34 @@ async function save(event) {
   }
 }
 
+async function discard() {
+  if (shown && confirm("Discard this photo? It hasn't been uploaded.")) await drop(shown.id);
+}
+
 async function loadBenches(list = "benches") {
   const benches = await call("/api/benches");
   byId(list).replaceChildren(
     ...benches.map((bench) => {
       const count = `${bench.count} / ${bench.target}`;
+      const auto = bench.auto ? `, ${bench.auto} auto capture` : "";
       const extensions = bench.name === "set-extract" ? ` (${bench.extensions} different sets)` : "";
       return el(
         "li",
         {},
-        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), `: ${count}${extensions}`),
+        el("p", {}, el("strong", {}, `${bench.label} (${bench.name})`), `: ${count}${extensions}${auto}`),
         el("progress", { max: String(bench.target), value: String(Math.min(bench.count, bench.target)), "aria-label": `${bench.label}: ${count}` }),
         el("p", { class: "hint" }, bench.description),
       );
     }),
   );
 }
+
+const CAPTURE_LABELS = {
+  auto: "auto capture",
+  shutter: "in-page camera",
+  camera: "phone camera",
+  gallery: "from gallery",
+};
 
 const labelOf = (list, code) => list.find((entry) => entry.code === code)?.label ?? code;
 
@@ -147,6 +227,9 @@ function photoSummary(photo) {
     printing?.setName ?? "unknown set",
     photo.language ? labelOf(options.languages, photo.language) : "unknown language",
     ...photo.conditions.map((code) => labelOf(options.conditions, code)),
+    ...(photo.capture ? [CAPTURE_LABELS[photo.capture]] : []),
+    ...(photo.zoom ? [`zoom ${photo.zoom}×`] : []),
+    ...(photo.straightened ? [`straightened ${photo.straightened}°`] : []),
   ].join(" · ");
 }
 
@@ -180,12 +263,24 @@ async function remove(photo) {
   }
 }
 
+/** Ce qu'on peut chercher d'une photo : ce que sa fiche affiche, plus le code et les noms traduits. */
+function photoText(photo) {
+  return [
+    photo.cardName,
+    ...Object.values(photo.card?.translatedNames ?? {}),
+    photo.setCode ?? "",
+    photoSummary(photo),
+    photo.note ?? "",
+    photoOrigin(photo),
+  ].join(" ");
+}
+
 async function loadPhotos() {
   const photos = await call("/api/photos");
-  byId("photos-count").textContent = `${photos.length} ${photos.length === 1 ? "photo" : "photos"} uploaded, newest first.`;
-  byId("photos").replaceChildren(
-    ...photos.map((photo) =>
-      el(
+  // La recherche saisie reste après une correction ou une suppression.
+  listed = photos.map((photo) => ({
+    text: photoText(photo),
+    item: el(
         "li",
         {},
         el("p", {}, el("strong", {}, photo.cardName)),
@@ -200,14 +295,29 @@ async function loadPhotos() {
           button("Delete", () => remove(photo)),
         ),
       ),
-    ),
-  );
+  }));
+  byId("photos").replaceChildren(...listed.map(({ item }) => item));
+  filterPhotos();
+}
+
+function filterPhotos() {
+  const query = byId("photos-filter").value;
+  let found = 0;
+  for (const { text, item } of listed) {
+    item.hidden = !matches(text, query);
+    if (!item.hidden) found += 1;
+  }
+  const noun = listed.length === 1 ? "photo" : "photos";
+  byId("photos-count").textContent = query.trim()
+    ? `${found} of ${listed.length} ${noun} shown, newest first.`
+    : `${listed.length} ${noun} uploaded, newest first.`;
 }
 
 const VIEWS = { add: async () => {}, benches: () => loadBenches(), photos: loadPhotos };
 
 async function open(name) {
   announce("");
+  autoCamera.stop();
   for (const tab of document.querySelectorAll("nav button")) {
     if (tab.dataset.view === name) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -260,10 +370,24 @@ byId("edit-form").addEventListener("submit", async (event) => {
 
 for (const tab of document.querySelectorAll("nav button")) tab.addEventListener("click", () => open(tab.dataset.view));
 for (const [trigger, input] of [["take", "camera"], ["pick", "gallery"]]) {
-  byId(trigger).addEventListener("click", () => byId(input).click());
+  byId(trigger).addEventListener("click", () => {
+    autoCamera.stop();
+    byId(input).click();
+  });
   byId(input).addEventListener("change", () => choose(byId(input)));
 }
+byId("auto").addEventListener("click", () => {
+  announce("");
+  autoCamera.start();
+});
 byId("add-form").addEventListener("submit", save);
+byId("photos-filter").addEventListener("input", filterPhotos);
+byId("discard").addEventListener("click", discard);
+byId("straighten").addEventListener("change", async () => {
+  const sent = shown;
+  const result = await straightening;
+  if (shown === sent && result?.blob) showPreview(byId("straighten").checked ? result.blob : sent.blob);
+});
 byId("edit-cancel").addEventListener("click", () => byId("edit").close());
 byId("viewer-close").addEventListener("click", () => byId("viewer").close());
 document.addEventListener("session-lost", () => {
@@ -272,7 +396,8 @@ document.addEventListener("session-lost", () => {
   if (options) showLogin();
 });
 window.addEventListener("beforeunload", (event) => {
-  if (pending) event.preventDefault();
+  // Une file enregistrée sur l'appareil survit à la fermeture.
+  if (queue && !queue.persistent && queue.items.length) event.preventDefault();
 });
 
 start();

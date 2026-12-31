@@ -19,6 +19,8 @@ export interface ScanPrinting {
    * l'extension, et celles des occurrences datées (promos, POD). Peut être vide.
    */
   dates: string[];
+  /** Une promo ajoutée en complément de krcg : elle ne passe pas devant une extension. */
+  promo?: boolean;
 }
 
 export type CardKind = "crypt" | "library";
@@ -35,6 +37,8 @@ export interface ScanCard {
   advanced: boolean;
   /** Noms traduits par code de langue (`fr`, `es`…). */
   translatedNames: Record<string, string>;
+  /** Texte imprimé (règle et ambiance) par code de langue, `en` compris. */
+  texts?: Record<string, string>;
   printings: ScanPrinting[];
 }
 
@@ -57,9 +61,9 @@ export interface OcrEngine {
 /** Une carte proposée, avec la ligne qui l'a fait trouver. */
 export interface CardCandidate {
   card: ScanCard;
-  /** Similarité de 0 à 1 entre la ligne lue et le nom retenu. */
+  /** De 0 à 1 : accord du texte, confirmé par le titre. Sert à classer. */
   score: number;
-  /** Ligne d'OCR qui a donné la correspondance. */
+  /** Ligne d'OCR du titre reconnu, vide si la carte vient du texte seul. */
   matchedLine: string;
   /** Nom du catalogue rapproché : le nom anglais, ou une traduction. */
   matchedName: string;
@@ -80,7 +84,9 @@ export type PrintingReason =
   | "only-printing"
   | "copyright-year"
   | "copyright-holder"
-  | "fallback";
+  | "fallback"
+  /** Le symbole d'extension reconnu sur la carte. */
+  | "set-symbol";
 
 export interface PrintingProposal {
   printing: ScanPrinting;

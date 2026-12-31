@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "catalog": "node bench/catalog-from-krcg.ts",
+    "symbols": "node bench/symbols-from-krcg.ts",
     "bench": "node bench/run.ts",
     "collector": "node collector/server.ts",
     "collector:accounts": "node collector/add-account.ts",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "jpeg-js": "^0.4.4",
     "typescript": "~5.9.3",
     "vitest": "^5.1.2"
   }

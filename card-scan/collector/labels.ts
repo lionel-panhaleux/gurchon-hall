@@ -1,4 +1,6 @@
 /** L'étiquette d'une photo du jeu d'étude : listes fermées et validation. Pur. */
+import { CAPTURES } from "../bench/metrics.ts";
+import type { Capture } from "../bench/metrics.ts";
 import type { ScanCard } from "../src/types.ts";
 
 /**
@@ -12,13 +14,15 @@ export const LANGUAGES = [
   { code: "xx", label: "Other" },
 ] as const;
 
-/** Conditions de prise de vue ; aucune cochée veut dire « normale ». */
+/** Ce qui rend la photo difficile ; aucune case cochée veut dire « normale ». */
 export const CONDITIONS = [
   { code: "angle", label: "At an angle" },
   { code: "glare", label: "Glare" },
   { code: "sleeve", label: "In a sleeve" },
   { code: "low-light", label: "Low light" },
   { code: "blur", label: "Blurry" },
+  // L'extension de la carte n'est pas proposée, à ne pas confondre avec un doute.
+  { code: "set-not-listed", label: "Set not in the list" },
 ] as const;
 
 export const NOTE_MAX = 200;
@@ -73,6 +77,36 @@ function languageOf(value: unknown): string | null {
   const language = LANGUAGES.find((l) => l.code === value);
   if (!language) throw new LabelError("Unknown language.");
   return language.code;
+}
+
+/**
+ * Le mode de prise de vue, fixé à l'envoi et jamais corrigé ensuite : il ne fait
+ * pas partie de l'étiquette. Absent d'une page restée en cache.
+ */
+export function parseCapture(value: unknown): Capture | undefined {
+  if (value === undefined) return undefined;
+  const capture = CAPTURES.find((code) => code === value);
+  if (!capture) throw new LabelError("Unknown capture mode.");
+  return capture;
+}
+
+/** Le zoom de la prise, fixé à l'envoi comme le mode ; absent hors de la visée. */
+export function parseZoom(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  const zoom = typeof value === "string" && /^\d{1,2}(\.\d{1,2})?$/.test(value) ? Number(value) : 0;
+  if (zoom <= 0 || zoom > 20) throw new LabelError("Unreadable zoom.");
+  return zoom;
+}
+
+/**
+ * L'angle dont la page a tourné la photo avant l'envoi, en degrés dans le sens
+ * horaire ; absent si elle est partie telle qu'elle a été prise.
+ */
+export function parseStraightened(value: unknown): number | undefined {
+  if (value === undefined) return undefined;
+  const angle = typeof value === "string" && /^-?\d{1,3}(\.\d{1,2})?$/.test(value) ? Number(value) : 0;
+  if (angle === 0 || Math.abs(angle) > 180) throw new LabelError("Unreadable angle.");
+  return angle;
 }
 
 /** Valide une étiquette reçue et la rend normalisée. */

@@ -6,6 +6,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
+import type { Capture } from "../bench/metrics.ts";
 import type { PhotoLabel } from "./labels.ts";
 
 export const PHOTO_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -14,11 +15,19 @@ export interface PhotoRecord extends PhotoLabel {
   id: string;
   /** Compte qui a envoyé la photo ; absent sur celles d'avant les comptes. */
   author?: string;
+  /** Mode de prise de vue ; absent sur les photos d'avant la marque. */
+  capture?: Capture;
+  zoom?: number;
+  /** Angle appliqué par la page avant l'envoi ; absent sur une photo envoyée telle quelle. */
+  straightened?: number;
   uploadedAt: string;
   /** Empreinte de l'image stockée, métadonnées déjà retirées. */
   sha256: string;
   bytes: number;
 }
+
+/** Les conditions de la prise, fixées à l'envoi et jamais corrigées. */
+export type Shot = Pick<PhotoRecord, "capture" | "zoom" | "straightened">;
 
 export type PutOutcome =
   | { status: "created" | "same"; record: PhotoRecord }
@@ -28,7 +37,7 @@ export interface PhotoStore {
   /** Les photos dans l'ordre d'envoi. */
   list(): PhotoRecord[];
   get(id: string): PhotoRecord | undefined;
-  put(id: string, image: Uint8Array, label: PhotoLabel, author: string): Promise<PutOutcome>;
+  put(id: string, image: Uint8Array, label: PhotoLabel, author: string, shot?: Shot): Promise<PutOutcome>;
   relabel(id: string, label: PhotoLabel): Promise<PhotoRecord | undefined>;
   remove(id: string): Promise<boolean>;
   image(id: string): Promise<Buffer | undefined>;
@@ -103,7 +112,7 @@ export async function openStore(dataDir: string, maxTotalBytes: number): Promise
         (a, b) => a.uploadedAt.localeCompare(b.uploadedAt) || a.id.localeCompare(b.id),
       ),
     get: (id) => records.get(id),
-    put: (id, image, label, author) =>
+    put: (id, image, label, author, shot) =>
       exclusive(async () => {
         const sha256 = createHash("sha256").update(image).digest("hex");
         const existing = records.get(id);
@@ -114,7 +123,7 @@ export async function openStore(dataDir: string, maxTotalBytes: number): Promise
         if (total + image.length > maxTotalBytes) return { status: "quota" };
         await writeAtomic(dir, `${id}.jpg`, image);
         const uploadedAt = new Date().toISOString();
-        const record = await save({ id, author, ...label, uploadedAt, sha256, bytes: image.length });
+        const record = await save({ id, author, ...shot, ...label, uploadedAt, sha256, bytes: image.length });
         total += record.bytes;
         return { status: "created", record };
       }),

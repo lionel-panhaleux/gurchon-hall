@@ -181,6 +181,9 @@ async function seedScan(page: Page, card: Card): Promise<void> {
     });
     db.close();
   }, { id: card.id, cardSetId: card.latest_card_set_id });
+  // Dexie garde en mémoire la liste vide déjà lue : écrite sans lui, la carte ne se voit qu'après un rechargement.
+  await page.reload();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
 }
 
 /** Parcourt les écrans d'une base remplie par `seedScreens` ; `check` est appelé sur chacun. */

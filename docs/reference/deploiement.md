@@ -221,6 +221,12 @@ tâche qui choisit la release ou la branche n'a pas ce tag, si bien que le
 clone partirait sans référence.
 `--tags backend` et `--tags frontend` font le même travail sans ce piège.
 
+Au staging, le playbook construit le front avec `VITE_APP_ENV=staging` : la PWA s'appelle
+« STAGING Gurchon Hall » (« GH Staging » sous l'icône) et son icône est turquoise au lieu
+de rouge, pour ne pas la confondre avec celle de la production quand les deux sont
+installées. Une PWA déjà installée peut garder longtemps son ancien nom : la désinstaller
+puis la réinstaller.
+
 ## Ce que fait un passage
 
 Dans l'ordre : sauvegarde de la base en place (s'il y en a une) sous
@@ -741,3 +747,11 @@ suppression des photos est définitive.
 Ne pas retirer ce que la production utilise aussi : `/opt/nvm` et son Node 22,
 nginx, `/etc/nginx/snippets/ssl-params.conf` et le jeton GitHub
 (`ops/secrets/github/token.txt`). Node 24 peut rester dans `/opt/nvm`.
+
+Retour arrière depuis la v2.7.0 : aucune révision ni version Dexie, la base reste
+à `e5c9a1f37b24`. Redéployer `-e gurchon_release_tag=v2.6.0` suffit, sans
+restaurer de copie. Une partie reçue de Master of the Night et restée en file porte
+`played_decklist` : la v2.6.0 la refuse en 422, la bissection l'isole, et elle se
+refait à la main. Une finale enregistrée avec un Game Win sous 2 VP reste lisible, mais
+la v2.6.0 refuse de la modifier tant que le Game Win est coché. Les liens du jeu
+n'ouvrent plus de partie remplie.

@@ -272,6 +272,16 @@ function compareRoute(path: string, hash: string): Route | null {
   return { name: "compare", key: key as DeckKey, token: match[2], revision: rawParam(hash.split("?")[1] ?? "", "revision") };
 }
 
+/** Les écrans dont l'adresse ne porte ni clé ni paramètre. */
+const FIXED_ROUTES = new Map<string, Route>([
+  ["/tournois", { name: "tournaments" }],
+  ["/carnet", { name: "notebook" }],
+  ["/synchronisation", { name: "sync" }],
+  ["/compte", { name: "account" }],
+  ["/compte/versions", { name: "releases" }],
+  ["/etude", { name: "study" }],
+]);
+
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").split("?")[0].replace(/\/+$/, "");
   if (path === "" || path === "/") return { name: "home" };
@@ -281,12 +291,8 @@ export function parseHash(hash: string): Route {
     const intent = actionOf(hash, GAMES_ACTIONS);
     return intent ? { name: "games", intent } : { name: "games" };
   }
-  if (path === "/tournois") return { name: "tournaments" };
-  if (path === "/carnet") return { name: "notebook" };
-  if (path === "/synchronisation") return { name: "sync" };
-  if (path === "/compte") return { name: "account" };
-  if (path === "/compte/versions") return { name: "releases" };
-  if (path === "/etude") return { name: "study" };
+  const fixed = FIXED_ROUTES.get(path);
+  if (fixed) return fixed;
   if (path === "/chercher") return searchRoute(hash);
   if (path === "/bilan") return bilanRoute(hash);
   const help = helpRoute(path);

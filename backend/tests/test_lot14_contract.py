@@ -177,14 +177,15 @@ def test_the_bodies_and_answers_of_the_new_routes(schema):
     assert body(*TRANSFER_ROUTE) == ref("StockTransfer")
 
 
-def test_the_contract_counts_eighty_six_operations_on_fifty_four_paths(schema):
+def test_the_contract_counts_ninety_four_operations_on_sixty_paths(schema):
     """77 sur 48 à la clôture du Lot 14, plus `reprintDeckCard` (Lot 18, A1),
     six opérations sur trois chemins pour les prêts (Lot 14b, A1), puis
-    `listTutorialProgress` et `recordTutorialProgress` (Lot 19)."""
+    `listTutorialProgress` et `recordTutorialProgress` (Lot 19), puis huit
+    opérations sur six chemins sous `/etude` (Lot 22)."""
     verbs = {"get", "post", "put", "patch", "delete"}
     paths = schema["paths"]
-    assert len(paths) == 54
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86
+    assert len(paths) == 60
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 94
 
 
 # --- Le rangement facultatif des routes de collection ------------------------

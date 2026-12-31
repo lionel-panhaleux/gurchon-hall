@@ -66,6 +66,8 @@ from app.models import (
     PrintOccurrence,
     RoundType,
     Sect,
+    StudyPhoto,
+    StudyPhotoSource,
     SyncOperation,
     SyncOperationStatus,
     SyncOperationType,
@@ -381,6 +383,18 @@ def seeded(session):
             user_id=user_id,
             tutorial_key="decouvrir-l-application",
             status=TutorialStatus.COMPLETED,
+        )
+    )
+    # Photo du jeu d'étude (Lot 22) : le fichier vit hors de la base.
+    session.add(
+        StudyPhoto(
+            id="0f8f8b8e-1111-4222-8333-555555555555",
+            source=StudyPhotoSource.STUDY,
+            beta=True,
+            user_id=user_id,
+            card_id=card.id,
+            sha256="a" * 64,
+            bytes=1,
         )
     )
     session.commit()

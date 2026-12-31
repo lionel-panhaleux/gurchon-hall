@@ -89,6 +89,7 @@ def _deck_create_operation(name: str) -> dict:
 # validation de corps ou de chemin (`docs/lots/06-comptes/decisions.md`, « l'ordre des
 # contrôles »), donc un
 # 401 doit sortir même d'une requête par ailleurs recevable.
+_PHOTO_ID = "0f8f8b8e-1111-4222-8333-444444444444"
 _PROTECTED_ROUTES = [
     ("GET", "/stock", None),
     (
@@ -242,6 +243,15 @@ _PROTECTED_ROUTES = [
     # Lot 19 (A7, A8) : progression des tutoriels, par compte.
     ("GET", "/moi/tutoriels", None),
     ("PUT", "/moi/tutoriels/decouvrir-l-application", {"status": "completed"}),
+    # Lot 22 : jeu d'étude du scan.
+    ("PUT", f"/etude/contributions/{_PHOTO_ID}", {}),
+    ("GET", "/etude/photos", None),
+    ("PUT", f"/etude/photos/{_PHOTO_ID}", {}),
+    ("PATCH", f"/etude/photos/{_PHOTO_ID}", {}),
+    ("DELETE", f"/etude/photos/{_PHOTO_ID}", None),
+    ("GET", f"/etude/photos/{_PHOTO_ID}/image", None),
+    ("GET", "/etude/bancs", None),
+    ("GET", "/etude/bancs/fr/etiquettes", None),
 ]
 
 

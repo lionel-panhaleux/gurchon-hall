@@ -335,29 +335,59 @@ class UserRole(StrEnum):
     Patron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :
     une `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se
     décide en comparant des niveaux (`role.level >= minimum.level`), jamais des
-    noms. Deux niveaux seulement ici — les intermédiaires de Barrin
-    (`moderator`, `ml_developer`) n'ont pas d'usage dans le pilote —, mais un
-    rôle intermédiaire pourra s'insérer plus tard en renumérotant `level`,
-    sans toucher aux dépendances qui comparent.
+    noms. Un rôle intermédiaire s'insère en renumérotant `level`, sans toucher
+    aux dépendances qui comparent : c'est ainsi que `tester` est arrivé (Lot 22,
+    R24).
 
-    Dans ce lot, `admin` ne sert qu'à `POST /langues`. Le rôle n'est jamais
-    fourni par le client : le serveur pose `user` à l'inscription, et seul le
+    `tester` ouvre le jeu d'étude du scan (`/etude/photos`, ses photos
+    seulement) ; `admin` y voit tout, et ouvre `POST /langues`. Le rôle n'est
+    jamais fourni par le client : le serveur pose `user` à l'inscription, et seul le
     script `manage_accounts.py set-role` le change.
     """
 
     USER = "user"
+    TESTER = "tester"
     ADMIN = "admin"
 
     @property
     def level(self) -> int:
-        """Niveau d'accès du rôle : 1 pour `user`, 2 pour `admin`."""
+        """Niveau d'accès du rôle : 1 `user`, 2 `tester`, 3 `admin`."""
         return _ROLE_LEVELS[self]
 
 
 _ROLE_LEVELS: dict[UserRole, int] = {
     UserRole.USER: 1,
-    UserRole.ADMIN: 2,
+    UserRole.TESTER: 2,
+    UserRole.ADMIN: 3,
 }
+
+
+class StudyPhotoSource(StrEnum):
+    """D'où vient une photo du jeu d'étude du scan (Lot 22).
+
+    `study` : photo prise et étiquetée exprès, par un testeur ou un
+    administrateur. `user-submitted` : scan d'un utilisateur, étiqueté par sa
+    validation ou sa correction, sans lien vers son compte.
+    """
+
+    STUDY = "study"
+    USER_SUBMITTED = "user-submitted"
+
+
+class ScanOutcome(StrEnum):
+    """Ce que l'utilisateur a fait de la lecture proposée (Lot 22)."""
+
+    VALIDATED = "validated"
+    CORRECTED = "corrected"
+
+
+class CaptureMode(StrEnum):
+    """Comment une photo a été prise (Lot 22, mêmes codes que `card-scan`)."""
+
+    AUTO = "auto"
+    SHUTTER = "shutter"
+    CAMERA = "camera"
+    GALLERY = "gallery"
 
 
 class SyncOperationType(StrEnum):

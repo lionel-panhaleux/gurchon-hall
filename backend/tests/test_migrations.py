@@ -61,7 +61,8 @@ INVENTORIES_REVISION = "af86e280b054"  # rangements de la collection (Lot 14, R2
 REPRINT_REVISION = "c18e5a7d3f20"  # changer l'impression d'une ligne (Lot 18, R21)
 LOANS_REVISION = "d4b7e2a9c615"  # prêts de cartes (Lot 14b, R22)
 TUTORIALS_REVISION = "e5c9a1f37b24"  # progression des tutoriels (Lot 19, R23)
-HEAD_REVISION = TUTORIALS_REVISION
+STUDY_REVISION = "a7d3f05b9c28"  # jeu d'étude du scan (Lot 22, R24)
+HEAD_REVISION = STUDY_REVISION
 REVISIONS = [
     INITIAL_REVISION,
     ARCHIVE_REVISION,
@@ -86,6 +87,7 @@ REVISIONS = [
     REPRINT_REVISION,
     LOANS_REVISION,
     TUTORIALS_REVISION,
+    STUDY_REVISION,
 ]
 
 # Compte historique créé par `ACCOUNTS_REVISION` (Lot 6, D6) : propriétaire de
@@ -129,6 +131,7 @@ EXPECTED_TABLES = {
     "tournament_report",
     "tournament_report_version",
     "tutorial_progress",
+    "study_photo",
     "user_account",
     "venue",
 }
@@ -143,7 +146,8 @@ REPORT_TABLES = {"tournament_report", "tournament_report_version"}
 # Les trois tables du Lot 14b (R22) : absentes de toute base montée à R21 ou
 # avant.
 LOT14B_TABLES = {"loan", "loan_line", "loan_return"}
-TABLES_AT_R22 = EXPECTED_TABLES - {"tutorial_progress"}
+TABLES_AT_R23 = EXPECTED_TABLES - {"study_photo"}
+TABLES_AT_R22 = TABLES_AT_R23 - {"tutorial_progress"}
 TABLES_AT_R21 = TABLES_AT_R22 - LOT14B_TABLES
 LOT14_TABLES = {"inventory"}
 TABLES_AT_R19 = TABLES_AT_R21 - LOT14_TABLES
@@ -308,11 +312,11 @@ def test_history_has_a_single_head_and_a_single_root():
 # --------------------------------------------------------------------------
 
 
-def test_upgrade_head_creates_the_thirty_seven_tables(empty_db):
+def test_upgrade_head_creates_the_thirty_eight_tables(empty_db):
     assert not empty_db.exists()
     alembic(empty_db, "upgrade", "head")
     assert table_names(empty_db) == EXPECTED_TABLES
-    assert len(table_names(empty_db) - {"alembic_version"}) == 37
+    assert len(table_names(empty_db) - {"alembic_version"}) == 38
 
 
 def test_upgrade_head_stamps_the_revision(migrated):
@@ -5799,7 +5803,7 @@ def test_the_tutorials_revision_copies_the_journal_and_restores_r22_exactly(empt
 
     alembic(empty_db, "upgrade", TUTORIALS_REVISION)
     ddl_head = schema_text(empty_db)
-    assert table_names(empty_db) == EXPECTED_TABLES
+    assert table_names(empty_db) == TABLES_AT_R23
     assert every_row(empty_db) == rows_r22 | {"tutorial_progress": []}
     assert ddl_head != ddl_r22
 
@@ -5863,4 +5867,114 @@ def test_the_tutorials_revision_downgrade_does_not_render_offline(empty_db):
     )
     assert result.returncode != 0
     assert "ne se rend pas hors ligne" in result.stdout + result.stderr
+    assert not empty_db.exists()
+
+
+# --------------------------------------------------------------------------
+# R24 : jeu d'étude du scan et rôle `tester` (Lot 22)
+# --------------------------------------------------------------------------
+
+STUDY_PHOTO_INSERT = (
+    "INSERT INTO study_photo (id, source, beta, card_id, conditions, note, outcome,"
+    " sha256, bytes) VALUES ('p1', '{source}', 1, 1, '[]', '', {outcome}, 'x', {size})"
+)
+
+
+def _add_a_card(db_path: Path) -> None:
+    execute(
+        db_path,
+        "INSERT INTO card (id, vekn_id, name, category, advanced, burn_option, trifle)"
+        " VALUES (1, 1, 'X', 'crypt', 0, 0, 0)",
+    )
+
+
+def _add_a_study_photo(db_path: Path) -> None:
+    _add_a_card(db_path)
+    execute(
+        db_path, STUDY_PHOTO_INSERT.format(source="study", outcome="NULL", size=10)
+    )
+
+
+def _name_a_tester(db_path: Path) -> None:
+    execute(db_path, f"UPDATE user_account SET role = 'tester' WHERE id = {LEGACY}")
+
+
+@pytest.mark.parametrize(
+    ("source", "outcome", "size", "constraint"),
+    [
+        ("autre", "NULL", 10, "ck_study_photo_study_photo_source"),
+        ("study", "'validated'", 10, "ck_study_photo_outcome_iff_user_submitted"),
+        ("user-submitted", "NULL", 10, "ck_study_photo_outcome_iff_user_submitted"),
+        ("user-submitted", "'autre'", 10, "ck_study_photo_scan_outcome"),
+        ("study", "NULL", 0, "ck_study_photo_bytes_positive"),
+    ],
+)
+def test_head_study_photo_checks_are_named(migrated, source, outcome, size, constraint):
+    _add_a_card(migrated)
+    statement = STUDY_PHOTO_INSERT.format(source=source, outcome=outcome, size=size)
+    assert constraint in refusal(migrated, statement)
+
+
+def test_the_study_revision_keeps_the_accounts_and_restores_r23(empty_db):
+    """`user_account` est recréée : ses lignes, et celles qui la visent, restent.
+
+    À la descente, le schéma se compare relu par SQLAlchemy : le texte du DDL de
+    `user_account` diffère de celui de R23, dont la dernière colonne venait d'un
+    `ALTER TABLE`.
+    """
+    alembic(empty_db, "upgrade", TUTORIALS_REVISION)
+    _journal_a_tutorial(empty_db)
+    _record_a_tutorial(empty_db)
+    schema_r23 = snapshot_of(empty_db)
+    rows_r23 = every_row(empty_db)
+
+    alembic(empty_db, "upgrade", STUDY_REVISION)
+    ddl_head = schema_text(empty_db)
+    assert table_names(empty_db) == EXPECTED_TABLES
+    assert every_row(empty_db) == rows_r23 | {"study_photo": []}
+    assert foreign_key_violations(empty_db) == []
+
+    alembic(empty_db, "downgrade", TUTORIALS_REVISION)
+    assert table_names(empty_db) == TABLES_AT_R23
+    assert snapshot_of(empty_db) == schema_r23
+    assert every_row(empty_db) == rows_r23
+
+    alembic(empty_db, "upgrade", STUDY_REVISION)
+    assert schema_text(empty_db) == ddl_head
+    assert rows(empty_db, "PRAGMA integrity_check") == [("ok",)]
+
+
+@pytest.mark.parametrize(
+    ("seed", "label"),
+    [
+        (_add_a_study_photo, "photo(s) du jeu d'étude : 1"),
+        (_name_a_tester, "compte(s) testeur(s) : 1"),
+    ],
+)
+def test_the_study_revision_downgrade_refuses_lot22_data(empty_db, seed, label):
+    alembic(empty_db, "upgrade", STUDY_REVISION)
+    seed(empty_db)
+    ddl_before = schema_text(empty_db)
+    data_before = every_row(empty_db)
+
+    result = alembic(empty_db, "downgrade", TUTORIALS_REVISION, check=False)
+
+    assert result.returncode != 0
+    assert label in result.stdout + result.stderr
+    assert schema_text(empty_db) == ddl_before
+    assert every_row(empty_db) == data_before
+
+
+def test_the_study_revision_renders_offline_upwards_only(empty_db):
+    span = f"{TUTORIALS_REVISION}:{STUDY_REVISION}"
+    up = alembic(empty_db, "upgrade", span, "--sql")
+    assert "CREATE TABLE study_photo" in up.stdout
+    down = alembic(
+        empty_db,
+        "downgrade",
+        f"{STUDY_REVISION}:{TUTORIALS_REVISION}",
+        "--sql",
+        check=False,
+    )
+    assert "ne se rend pas hors ligne" in down.stdout + down.stderr
     assert not empty_db.exists()

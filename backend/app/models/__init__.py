@@ -15,6 +15,7 @@ Découpage :
 * `sync`      — journal d'idempotence de la file hors ligne (`POST /sync`) ;
 * `share`     — liens publics vers une decklist (Lot 13) ;
 * `report`    — comptes-rendus de tournoi et leurs versions (lot Compte-rendu) ;
+* `study`     — photos du jeu d'étude du scan (Lot 22) ;
 * `tutorial`  — progression des tutoriels, par compte (Lot 19) ;
 * `account`   — comptes et sessions (Lot 6), propriétaires de tout le reste.
 """
@@ -53,6 +54,8 @@ from app.models.enums import (
     LoanDirection,
     PrintOccurrence,
     RoundType,
+    ScanOutcome,
+    StudyPhotoSource,
     SyncErrorCode,
     SyncOperationStatus,
     SyncOperationType,
@@ -82,6 +85,7 @@ from app.models.reference import (
 )
 from app.models.report import TournamentReport, TournamentReportVersion
 from app.models.share import DeckShare, DeckShareCard
+from app.models.study import StudyPhoto
 from app.models.sync import SyncOperation
 from app.models.tutorial import TutorialProgress
 
@@ -131,6 +135,9 @@ __all__ = [
     "PrintOccurrence",
     "RoundType",
     "Sect",
+    "ScanOutcome",
+    "StudyPhoto",
+    "StudyPhotoSource",
     "SyncErrorCode",
     "SyncOperation",
     "SyncOperationStatus",

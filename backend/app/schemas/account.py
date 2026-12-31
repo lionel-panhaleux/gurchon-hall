@@ -293,7 +293,8 @@ class UserRead(ReadModel):
     username: str
     role: UserRole = Field(
         description=(
-            "Rôle du compte. `admin` ouvre `POST /langues` ; aucune route ne le "
+            "Rôle du compte. `tester` ouvre le jeu d'étude du scan (`/etude`), "
+            "`admin` l'ouvre en entier avec `POST /langues` ; aucune route ne le "
             "modifie."
         )
     )

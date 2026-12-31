@@ -6,7 +6,7 @@ Usage, depuis `backend/` :
     uv run python scripts/manage_accounts.py create --email E --username U [--role ...]
     uv run python scripts/manage_accounts.py check-me [--fix]
     uv run python scripts/manage_accounts.py set-password --email E
-    uv run python scripts/manage_accounts.py set-role --email E --role user|admin
+    uv run python scripts/manage_accounts.py set-role --email E --role user|tester|admin
     uv run python scripts/manage_accounts.py revoke-sessions --email E
     uv run python scripts/manage_accounts.py purge-sessions
 

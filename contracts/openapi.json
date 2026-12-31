@@ -1149,7 +1149,7 @@
             }
           },
           "403": {
-            "description": "Droits insuffisants (rôle `admin` requis), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7095,6 +7095,688 @@
           }
         }
       }
+    },
+    "/etude/contributions/{photo_id}": {
+      "put": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Donner un scan à l'étude",
+        "description": "Range la photo d'un scan validé ou corrigé, étiquetée par la réponse de l'utilisateur, sous les marques `user-submitted` et `beta`. **Aucun lien vers le compte n'est enregistré**, sauf si `contact` est vrai ; la date est ramenée au jour, et le journal des requêtes n'y note pas le compte. Une photo sans contact ne peut donc pas être retrouvée ensuite pour la personne qui l'a donnée. Rejouer le même envoi ne change rien.",
+        "operationId": "contributeScan",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifiant choisi par le client (UUID).",
+              "title": "Photo Id"
+            },
+            "description": "Identifiant choisi par le client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanContribution"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état des données (doublon, stock, règle).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`.",
+            "headers": {
+              "Retry-After": {
+                "description": "Délai avant une nouvelle tentative, en secondes.",
+                "required": true,
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "La place réservée aux photos d'étude est prise. Rien n'a été enregistré.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/etude/photos": {
+      "get": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Photos du jeu d'étude",
+        "description": "Les photos du testeur, ou toutes pour un administrateur, la plus récente d'abord.",
+        "operationId": "listStudyPhotos",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StudyPhotoSource"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPhotoPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/etude/photos/{photo_id}": {
+      "put": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Ajouter une photo au jeu d'étude",
+        "description": "Rejouer le même envoi rend la photo déjà rangée.",
+        "operationId": "addStudyPhoto",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifiant choisi par le client (UUID).",
+              "title": "Photo Id"
+            },
+            "description": "Identifiant choisi par le client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPhotoCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPhotoRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflit avec l'état des données (doublon, stock, règle).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "507": {
+            "description": "La place réservée aux photos d'étude est prise. Rien n'a été enregistré.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Corriger l'étiquette d'une photo",
+        "operationId": "updateStudyPhoto",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifiant choisi par le client (UUID).",
+              "title": "Photo Id"
+            },
+            "description": "Identifiant choisi par le client (UUID)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPhotoUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyPhotoRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Supprimer une photo et son étiquette",
+        "operationId": "deleteStudyPhoto",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifiant choisi par le client (UUID).",
+              "title": "Photo Id"
+            },
+            "description": "Identifiant choisi par le client (UUID)."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/etude/photos/{photo_id}/image": {
+      "get": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "L'image d'une photo, en JPEG",
+        "operationId": "readStudyPhotoImage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifiant choisi par le client (UUID).",
+              "title": "Photo Id"
+            },
+            "description": "Identifiant choisi par le client (UUID)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image JPEG.",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/etude/bancs": {
+      "get": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Bancs de mesure et leur avancement",
+        "operationId": "listStudyBenches",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudyBenchRead"
+                  },
+                  "type": "array",
+                  "title": "Response Liststudybenches"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/etude/bancs/{name}/etiquettes": {
+      "get": {
+        "tags": [
+          "étude"
+        ],
+        "summary": "Étiquettes d'un banc",
+        "description": "Pour `npm run corpus:pull`, qui rapatrie le jeu d'étude.",
+        "operationId": "listStudyBenchLabels",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StudyBenchLabelRead"
+                  },
+                  "title": "Response Liststudybenchlabels"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ressource introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7457,6 +8139,17 @@
         ],
         "title": "BundleRead",
         "description": "Produit vendu dans une extension (deck préconstruit, boîte…).\n\nL'unité d'achat : ce qu'on vise pour compléter un deck, et ce qu'on verse\ndans la collection d'un seul geste. `code` peut être vide — 14 extensions\nn'ont qu'un précon, sans code propre."
+      },
+      "CaptureMode": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "shutter",
+          "camera",
+          "gallery"
+        ],
+        "title": "CaptureMode",
+        "description": "Comment une photo a été prise (Lot 22, mêmes codes que `card-scan`)."
       },
       "CardCategory": {
         "type": "string",
@@ -14436,6 +15129,192 @@
         "title": "RoundType",
         "description": "Nature d'une partie dans un tournoi (ou hors tournoi)."
       },
+      "ScanContribution": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "maxLength": 8388608,
+            "format": "base64",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "Photo JPEG en base64. Le serveur en retire toutes les métadonnées, position GPS comprise, avant de l'enregistrer."
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zoom": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zoom"
+          },
+          "straightened": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straightened",
+            "description": "Angle dont la photo a été tournée, en degrés."
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device",
+            "description": "Modèle du téléphone, s'il est connu."
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Language Code"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ScanOutcome"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/ScanReadingWrite"
+          },
+          "read_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Ms",
+            "description": "Durée de la lecture sur l'appareil, en ms."
+          },
+          "contact": {
+            "type": "boolean",
+            "title": "Contact",
+            "description": "Vrai si la personne accepte, pour cette photo, d'être recontactée. Son compte n'est relié à la photo que dans ce cas.",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "photo",
+          "card_id",
+          "card_set_id",
+          "language_code",
+          "outcome",
+          "reading"
+        ],
+        "title": "ScanContribution",
+        "description": "Un scan d'utilisateur donné à l'étude, avec la réponse qu'il a retenue."
+      },
+      "ScanOutcome": {
+        "type": "string",
+        "enum": [
+          "validated",
+          "corrected"
+        ],
+        "title": "ScanOutcome",
+        "description": "Ce que l'utilisateur a fait de la lecture proposée (Lot 22)."
+      },
+      "ScanReadingWrite": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScanReadingWrite",
+        "description": "Ce que l'appareil avait lu ; nul pour ce qu'il n'a pas reconnu."
+      },
       "SectRead": {
         "properties": {
           "id": {
@@ -14899,6 +15778,722 @@
         ],
         "title": "StockUpsertOperation",
         "description": "Crée ou remplace une entrée de collection (carte × langue × extension).\n\n`data` porte l'**état complet voulu** de l'entrée : les champs omis\nreprennent leur valeur par défaut (0 exemplaire, pas de note), ils ne\nconservent pas ce que le serveur avait. C'est ce qui rend l'opération\nindifférente à l'ordre du rejeu.\n\nLes règles de stock restent celles du serveur : descendre\n`quantity_owned` sous ce que les decks ont déjà alloué est refusé\n(`conflict`), et une extension où la carte n'a pas été imprimée est\nrefusée (`not_found`), comme une carte ou une langue inconnue.\nL'autorisation de proxy n'est plus une propriété de l'entrée de collection\n(Lot 4) : elle voyage avec le deck (`deck.create`, `deck.update`)."
+      },
+      "StudyBenchLabelRead": {
+        "properties": {
+          "photo_id": {
+            "type": "string",
+            "title": "Photo Id"
+          },
+          "vekn_id": {
+            "type": "integer",
+            "title": "Vekn Id"
+          },
+          "set_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Code"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language",
+            "description": "Code en minuscules ; nul pour une langue inconnue ou « autre »."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "source": {
+            "$ref": "#/components/schemas/StudyPhotoSource"
+          },
+          "beta": {
+            "type": "boolean",
+            "title": "Beta"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyBenchReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Ms"
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zoom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zoom"
+          },
+          "straightened": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straightened"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          }
+        },
+        "type": "object",
+        "required": [
+          "photo_id",
+          "vekn_id",
+          "set_code",
+          "language",
+          "note",
+          "source",
+          "beta",
+          "outcome",
+          "reading",
+          "read_ms",
+          "capture",
+          "zoom",
+          "straightened",
+          "device",
+          "browser"
+        ],
+        "title": "StudyBenchLabelRead",
+        "description": "Une photo d'un banc, désignée par des codes stables hors de la base."
+      },
+      "StudyBenchRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "user_submitted": {
+            "type": "integer",
+            "title": "User Submitted",
+            "description": "Dont photos d'utilisateurs."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "description",
+          "target",
+          "count",
+          "user_submitted"
+        ],
+        "title": "StudyBenchRead",
+        "description": "Un banc et son avancement : des effectifs, jamais une photo."
+      },
+      "StudyBenchReading": {
+        "properties": {
+          "vekn_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vekn Id"
+          },
+          "set_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set Code"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vekn_id",
+          "set_code",
+          "language"
+        ],
+        "title": "StudyBenchReading"
+      },
+      "StudyCondition": {
+        "type": "string",
+        "enum": [
+          "angle",
+          "glare",
+          "sleeve",
+          "low-light",
+          "blur",
+          "set-not-listed"
+        ],
+        "title": "StudyCondition",
+        "description": "Ce qui rend une photo difficile (mêmes codes que `card-scan`)."
+      },
+      "StudyPersonRead": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "email"
+        ],
+        "title": "StudyPersonRead",
+        "description": "Qui a pris la photo, ou accepte d'être recontacté."
+      },
+      "StudyPhotoCreate": {
+        "properties": {
+          "photo": {
+            "type": "string",
+            "maxLength": 8388608,
+            "format": "base64",
+            "contentMediaType": "application/octet-stream",
+            "title": "Photo",
+            "description": "Photo JPEG en base64. Le serveur en retire toutes les métadonnées, position GPS comprise, avant de l'enregistrer."
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zoom": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zoom"
+          },
+          "straightened": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straightened",
+            "description": "Angle dont la photo a été tournée, en degrés."
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device",
+            "description": "Modèle du téléphone, s'il est connu."
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyCondition"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Conditions",
+            "default": []
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "photo",
+          "card_id"
+        ],
+        "title": "StudyPhotoCreate",
+        "description": "Une photo prise pour l'étude, avec son étiquette."
+      },
+      "StudyPhotoPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyPhotoRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "StudyPhotoPage"
+      },
+      "StudyPhotoRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/StudyPhotoSource"
+          },
+          "beta": {
+            "type": "boolean",
+            "title": "Beta"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "Envoi, en UTC ; ramené au jour pour une photo d'utilisateur."
+          },
+          "person": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyPersonRead"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Auteur d'une photo d'étude, ou personne à recontacter pour une photo d'utilisateur ; nul sinon."
+          },
+          "card_id": {
+            "type": "integer",
+            "title": "Card Id"
+          },
+          "card_name": {
+            "type": "string",
+            "title": "Card Name"
+          },
+          "card_set_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyCondition"
+            },
+            "type": "array",
+            "title": "Conditions"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScanOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyReadingRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read Ms"
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptureMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zoom": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zoom"
+          },
+          "straightened": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Straightened"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "beta",
+          "created_at",
+          "person",
+          "card_id",
+          "card_name",
+          "card_set_id",
+          "language_code",
+          "conditions",
+          "note",
+          "outcome",
+          "reading",
+          "read_ms",
+          "capture",
+          "zoom",
+          "straightened",
+          "device",
+          "browser"
+        ],
+        "title": "StudyPhotoRead"
+      },
+      "StudyPhotoSource": {
+        "type": "string",
+        "enum": [
+          "study",
+          "user-submitted"
+        ],
+        "title": "StudyPhotoSource",
+        "description": "D'où vient une photo du jeu d'étude du scan (Lot 22).\n\n`study` : photo prise et étiquetée exprès, par un testeur ou un\nadministrateur. `user-submitted` : scan d'un utilisateur, étiqueté par sa\nvalidation ou sa correction, sans lien vers son compte."
+      },
+      "StudyPhotoUpdate": {
+        "properties": {
+          "card_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Card Id"
+          },
+          "card_set_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 8,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/StudyCondition"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Conditions"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StudyPhotoUpdate",
+        "description": "Correction d'une étiquette ; les conditions de la prise ne changent pas."
+      },
+      "StudyReadingRead": {
+        "properties": {
+          "card_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Id"
+          },
+          "card_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Name"
+          },
+          "card_set_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Set Id"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "card_name",
+          "card_set_id",
+          "language_code"
+        ],
+        "title": "StudyReadingRead"
       },
       "SyncErrorCode": {
         "type": "string",
@@ -16550,7 +18145,7 @@
           },
           "role": {
             "$ref": "#/components/schemas/UserRole",
-            "description": "Rôle du compte. `admin` ouvre `POST /langues` ; aucune route ne le modifie."
+            "description": "Rôle du compte. `tester` ouvre le jeu d'étude du scan (`/etude`), `admin` l'ouvre en entier avec `POST /langues` ; aucune route ne le modifie."
           },
           "created_at": {
             "type": "string",
@@ -16587,10 +18182,11 @@
         "type": "string",
         "enum": [
           "user",
+          "tester",
           "admin"
         ],
         "title": "UserRole",
-        "description": "Rôle d'un compte, par niveau d'accès croissant (Lot 6, décision P4).\n\nPatron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :\nune `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se\ndécide en comparant des niveaux (`role.level >= minimum.level`), jamais des\nnoms. Deux niveaux seulement ici — les intermédiaires de Barrin\n(`moderator`, `ml_developer`) n'ont pas d'usage dans le pilote —, mais un\nrôle intermédiaire pourra s'insérer plus tard en renumérotant `level`,\nsans toucher aux dépendances qui comparent.\n\nDans ce lot, `admin` ne sert qu'à `POST /langues`. Le rôle n'est jamais\nfourni par le client : le serveur pose `user` à l'inscription, et seul le\nscript `manage_accounts.py set-role` le change."
+        "description": "Rôle d'un compte, par niveau d'accès croissant (Lot 6, décision P4).\n\nPatron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :\nune `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se\ndécide en comparant des niveaux (`role.level >= minimum.level`), jamais des\nnoms. Un rôle intermédiaire s'insère en renumérotant `level`, sans toucher\naux dépendances qui comparent : c'est ainsi que `tester` est arrivé (Lot 22,\nR24).\n\n`tester` ouvre le jeu d'étude du scan (`/etude/photos`, ses photos\nseulement) ; `admin` y voit tout, et ouvre `POST /langues`. Le rôle n'est\njamais fourni par le client : le serveur pose `user` à l'inscription, et seul le\nscript `manage_accounts.py set-role` le change."
       },
       "UserSignUp": {
         "properties": {

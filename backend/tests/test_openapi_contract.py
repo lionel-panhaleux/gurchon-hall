@@ -192,6 +192,15 @@ EXPECTED_OPERATIONS = {
     # Lot 19 (A7, A8) : progression des tutoriels.
     ("get", "/moi/tutoriels"): "listTutorialProgress",
     ("put", "/moi/tutoriels/{tutorial_key}"): "recordTutorialProgress",
+    # Lot 22 : jeu d'étude du scan.
+    ("put", "/etude/contributions/{photo_id}"): "contributeScan",
+    ("get", "/etude/photos"): "listStudyPhotos",
+    ("put", "/etude/photos/{photo_id}"): "addStudyPhoto",
+    ("patch", "/etude/photos/{photo_id}"): "updateStudyPhoto",
+    ("delete", "/etude/photos/{photo_id}"): "deleteStudyPhoto",
+    ("get", "/etude/photos/{photo_id}/image"): "readStudyPhotoImage",
+    ("get", "/etude/bancs"): "listStudyBenches",
+    ("get", "/etude/bancs/{name}/etiquettes"): "listStudyBenchLabels",
     ("get", "/comptes-rendus/{token}"): "readPublicTournamentReport",
     ("get", "/comptes-rendus/{token}/versions/{number}"): (
         "readPublicTournamentReportVersion"

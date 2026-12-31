@@ -130,7 +130,7 @@ def test_the_card_summary_embedded_elsewhere_does_not_grow(schemas):
     assert properties(schemas, "CardSummary") == SUMMARY
 
 
-def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
+def test_the_contract_has_ninety_four_operations_on_sixty_paths():
     """51 sur 31 à la clôture du Lot 8, plus `GET /vdb/decks/{vdb_deck_id}`
     (Lot 9, A7), plus cinq opérations sur quatre chemins sous `/moi` (Lot 12,
     A1 : mot de passe, sessions, export), plus cinq opérations sur trois
@@ -141,8 +141,9 @@ def test_the_contract_has_seventy_eight_operations_on_forty_nine_paths():
     d'impression d'une ligne de deck sur un chemin neuf (Lot 18, A1), plus six
     opérations sur trois chemins pour les prêts (Lot 14b, A1), et
     la lecture et l'écriture de la
-    progression des tutoriels sur deux chemins neufs (Lot 19, A7 et A8)."""
+    progression des tutoriels sur deux chemins neufs (Lot 19, A7 et A8),
+    puis huit opérations sur six chemins sous `/etude` (Lot 22)."""
     paths = app.openapi()["paths"]
     verbs = {"get", "post", "put", "patch", "delete"}
-    assert len(paths) == 54
-    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 86
+    assert len(paths) == 60
+    assert sum(1 for item in paths.values() for verb in item if verb in verbs) == 94

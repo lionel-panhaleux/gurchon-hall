@@ -1185,6 +1185,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/etude/contributions/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Donner un scan à l'étude
+         * @description Range la photo d'un scan validé ou corrigé, étiquetée par la réponse de l'utilisateur, sous les marques `user-submitted` et `beta`. **Aucun lien vers le compte n'est enregistré**, sauf si `contact` est vrai ; la date est ramenée au jour, et le journal des requêtes n'y note pas le compte. Une photo sans contact ne peut donc pas être retrouvée ensuite pour la personne qui l'a donnée. Rejouer le même envoi ne change rien.
+         */
+        put: operations["contributeScan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos du jeu d'étude
+         * @description Les photos du testeur, ou toutes pour un administrateur, la plus récente d'abord.
+         */
+        get: operations["listStudyPhotos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ajouter une photo au jeu d'étude
+         * @description Rejouer le même envoi rend la photo déjà rangée.
+         */
+        put: operations["addStudyPhoto"];
+        post?: never;
+        /** Supprimer une photo et son étiquette */
+        delete: operations["deleteStudyPhoto"];
+        options?: never;
+        head?: never;
+        /** Corriger l'étiquette d'une photo */
+        patch: operations["updateStudyPhoto"];
+        trace?: never;
+    };
+    "/etude/photos/{photo_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** L'image d'une photo, en JPEG */
+        get: operations["readStudyPhotoImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/bancs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bancs de mesure et leur avancement */
+        get: operations["listStudyBenches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/etude/bancs/{name}/etiquettes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Étiquettes d'un banc
+         * @description Pour `npm run corpus:pull`, qui rapatrie le jeu d'étude.
+         */
+        get: operations["listStudyBenchLabels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1388,6 +1504,12 @@ export interface components {
             /** Release Date */
             release_date: string | null;
         };
+        /**
+         * CaptureMode
+         * @description Comment une photo a été prise (Lot 22, mêmes codes que `card-scan`).
+         * @enum {string}
+         */
+        CaptureMode: "auto" | "shutter" | "camera" | "gallery";
         /**
          * CardCategory
          * @description Les deux moitiés d'un deck VtES (CLAUDE.md §5).
@@ -5036,6 +5158,70 @@ export interface components {
          */
         RoundType: "casual" | "preliminary" | "final";
         /**
+         * ScanContribution
+         * @description Un scan d'utilisateur donné à l'étude, avec la réponse qu'il a retenue.
+         */
+        ScanContribution: {
+            /**
+             * Photo
+             * Format: base64
+             * @description Photo JPEG en base64. Le serveur en retire toutes les métadonnées, position GPS comprise, avant de l'enregistrer.
+             */
+            photo: string;
+            capture?: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom?: number | null;
+            /**
+             * Straightened
+             * @description Angle dont la photo a été tournée, en degrés.
+             */
+            straightened?: number | null;
+            /**
+             * Device
+             * @description Modèle du téléphone, s'il est connu.
+             */
+            device?: string | null;
+            /** Browser */
+            browser?: string | null;
+            /** Card Id */
+            card_id: number;
+            /** Card Set Id */
+            card_set_id: number;
+            /** Language Code */
+            language_code: string;
+            outcome: components["schemas"]["ScanOutcome"];
+            reading: components["schemas"]["ScanReadingWrite"];
+            /**
+             * Read Ms
+             * @description Durée de la lecture sur l'appareil, en ms.
+             */
+            read_ms?: number | null;
+            /**
+             * Contact
+             * @description Vrai si la personne accepte, pour cette photo, d'être recontactée. Son compte n'est relié à la photo que dans ce cas.
+             * @default false
+             */
+            contact?: boolean;
+        };
+        /**
+         * ScanOutcome
+         * @description Ce que l'utilisateur a fait de la lecture proposée (Lot 22).
+         * @enum {string}
+         */
+        ScanOutcome: "validated" | "corrected";
+        /**
+         * ScanReadingWrite
+         * @description Ce que l'appareil avait lu ; nul pour ce qu'il n'a pas reconnu.
+         */
+        ScanReadingWrite: {
+            /** Card Id */
+            card_id?: number | null;
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /** Language Code */
+            language_code?: string | null;
+        };
+        /**
          * SectRead
          * @description Sect.
          */
@@ -5345,6 +5531,215 @@ export interface components {
              */
             type: "stock.upsert";
             data: components["schemas"]["CardCopyCreate"];
+        };
+        /**
+         * StudyBenchLabelRead
+         * @description Une photo d'un banc, désignée par des codes stables hors de la base.
+         */
+        StudyBenchLabelRead: {
+            /** Photo Id */
+            photo_id: string;
+            /** Vekn Id */
+            vekn_id: number;
+            /** Set Code */
+            set_code: string | null;
+            /**
+             * Language
+             * @description Code en minuscules ; nul pour une langue inconnue ou « autre ».
+             */
+            language: string | null;
+            /** Note */
+            note: string;
+            source: components["schemas"]["StudyPhotoSource"];
+            /** Beta */
+            beta: boolean;
+            outcome: components["schemas"]["ScanOutcome"] | null;
+            reading: components["schemas"]["StudyBenchReading"] | null;
+            /** Read Ms */
+            read_ms: number | null;
+            capture: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom: number | null;
+            /** Straightened */
+            straightened: number | null;
+            /** Device */
+            device: string | null;
+            /** Browser */
+            browser: string | null;
+        };
+        /**
+         * StudyBenchRead
+         * @description Un banc et son avancement : des effectifs, jamais une photo.
+         */
+        StudyBenchRead: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Target */
+            target: number;
+            /** Count */
+            count: number;
+            /**
+             * User Submitted
+             * @description Dont photos d'utilisateurs.
+             */
+            user_submitted: number;
+        };
+        /** StudyBenchReading */
+        StudyBenchReading: {
+            /** Vekn Id */
+            vekn_id: number | null;
+            /** Set Code */
+            set_code: string | null;
+            /** Language */
+            language: string | null;
+        };
+        /**
+         * StudyCondition
+         * @description Ce qui rend une photo difficile (mêmes codes que `card-scan`).
+         * @enum {string}
+         */
+        StudyCondition: "angle" | "glare" | "sleeve" | "low-light" | "blur" | "set-not-listed";
+        /**
+         * StudyPersonRead
+         * @description Qui a pris la photo, ou accepte d'être recontacté.
+         */
+        StudyPersonRead: {
+            /** Username */
+            username: string;
+            /** Email */
+            email: string;
+        };
+        /**
+         * StudyPhotoCreate
+         * @description Une photo prise pour l'étude, avec son étiquette.
+         */
+        StudyPhotoCreate: {
+            /**
+             * Photo
+             * Format: base64
+             * @description Photo JPEG en base64. Le serveur en retire toutes les métadonnées, position GPS comprise, avant de l'enregistrer.
+             */
+            photo: string;
+            capture?: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom?: number | null;
+            /**
+             * Straightened
+             * @description Angle dont la photo a été tournée, en degrés.
+             */
+            straightened?: number | null;
+            /**
+             * Device
+             * @description Modèle du téléphone, s'il est connu.
+             */
+            device?: string | null;
+            /** Browser */
+            browser?: string | null;
+            /** Card Id */
+            card_id: number;
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /** Language Code */
+            language_code?: string | null;
+            /**
+             * Conditions
+             * @default []
+             */
+            conditions?: components["schemas"]["StudyCondition"][];
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** StudyPhotoPage */
+        StudyPhotoPage: {
+            /** Items */
+            items: components["schemas"]["StudyPhotoRead"][];
+            /** Total */
+            total: number;
+        };
+        /** StudyPhotoRead */
+        StudyPhotoRead: {
+            /** Id */
+            id: string;
+            source: components["schemas"]["StudyPhotoSource"];
+            /** Beta */
+            beta: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             * @description Envoi, en UTC ; ramené au jour pour une photo d'utilisateur.
+             */
+            created_at: string;
+            /** @description Auteur d'une photo d'étude, ou personne à recontacter pour une photo d'utilisateur ; nul sinon. */
+            person: components["schemas"]["StudyPersonRead"] | null;
+            /** Card Id */
+            card_id: number;
+            /** Card Name */
+            card_name: string;
+            /** Card Set Id */
+            card_set_id: number | null;
+            /** Language Code */
+            language_code: string | null;
+            /** Conditions */
+            conditions: components["schemas"]["StudyCondition"][];
+            /** Note */
+            note: string;
+            outcome: components["schemas"]["ScanOutcome"] | null;
+            reading: components["schemas"]["StudyReadingRead"] | null;
+            /** Read Ms */
+            read_ms: number | null;
+            capture: components["schemas"]["CaptureMode"] | null;
+            /** Zoom */
+            zoom: number | null;
+            /** Straightened */
+            straightened: number | null;
+            /** Device */
+            device: string | null;
+            /** Browser */
+            browser: string | null;
+        };
+        /**
+         * StudyPhotoSource
+         * @description D'où vient une photo du jeu d'étude du scan (Lot 22).
+         *
+         *     `study` : photo prise et étiquetée exprès, par un testeur ou un
+         *     administrateur. `user-submitted` : scan d'un utilisateur, étiqueté par sa
+         *     validation ou sa correction, sans lien vers son compte.
+         * @enum {string}
+         */
+        StudyPhotoSource: "study" | "user-submitted";
+        /**
+         * StudyPhotoUpdate
+         * @description Correction d'une étiquette ; les conditions de la prise ne changent pas.
+         */
+        StudyPhotoUpdate: {
+            /** Card Id */
+            card_id?: number;
+            /** Card Set Id */
+            card_set_id?: number | null;
+            /** Language Code */
+            language_code?: string | null;
+            /** Conditions */
+            conditions?: components["schemas"]["StudyCondition"][];
+            /** Note */
+            note?: string;
+        };
+        /** StudyReadingRead */
+        StudyReadingRead: {
+            /** Card Id */
+            card_id: number | null;
+            /** Card Name */
+            card_name: string | null;
+            /** Card Set Id */
+            card_set_id: number | null;
+            /** Language Code */
+            language_code: string | null;
         };
         /**
          * SyncErrorCode
@@ -6128,7 +6523,7 @@ export interface components {
             email: string;
             /** Username */
             username: string;
-            /** @description Rôle du compte. `admin` ouvre `POST /langues` ; aucune route ne le modifie. */
+            /** @description Rôle du compte. `tester` ouvre le jeu d'étude du scan (`/etude`), `admin` l'ouvre en entier avec `POST /langues` ; aucune route ne le modifie. */
             role: components["schemas"]["UserRole"];
             /**
              * Created At
@@ -6149,17 +6544,17 @@ export interface components {
          *     Patron repris de barrins-project (`apps/barrins_api/app/core/roles.py`) :
          *     une `StrEnum` dont chaque membre a un **niveau**, et toute autorisation se
          *     décide en comparant des niveaux (`role.level >= minimum.level`), jamais des
-         *     noms. Deux niveaux seulement ici — les intermédiaires de Barrin
-         *     (`moderator`, `ml_developer`) n'ont pas d'usage dans le pilote —, mais un
-         *     rôle intermédiaire pourra s'insérer plus tard en renumérotant `level`,
-         *     sans toucher aux dépendances qui comparent.
+         *     noms. Un rôle intermédiaire s'insère en renumérotant `level`, sans toucher
+         *     aux dépendances qui comparent : c'est ainsi que `tester` est arrivé (Lot 22,
+         *     R24).
          *
-         *     Dans ce lot, `admin` ne sert qu'à `POST /langues`. Le rôle n'est jamais
-         *     fourni par le client : le serveur pose `user` à l'inscription, et seul le
+         *     `tester` ouvre le jeu d'étude du scan (`/etude/photos`, ses photos
+         *     seulement) ; `admin` y voit tout, et ouvre `POST /langues`. Le rôle n'est
+         *     jamais fourni par le client : le serveur pose `user` à l'inscription, et seul le
          *     script `manage_accounts.py set-role` le change.
          * @enum {string}
          */
-        UserRole: "user" | "admin";
+        UserRole: "user" | "tester" | "admin";
         /**
          * UserSignUp
          * @description Corps de `POST /inscription`.
@@ -7204,7 +7599,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Droits insuffisants (rôle `admin` requis), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11136,6 +11531,485 @@ export interface operations {
             };
             /** @description Conflit avec l'état des données (doublon, stock, règle). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    contributeScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant choisi par le client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScanContribution"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Écriture refusée : l'en-tête `Origin` ne fait pas partie des origines autorisées. Ne porte sur aucune ressource ; une donnée d'un autre compte, elle, rend toujours 404. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Trop de tentatives depuis cette adresse IP : réessayer après le délai de l'en-tête `Retry-After`. */
+            429: {
+                headers: {
+                    /** @description Délai avant une nouvelle tentative, en secondes. */
+                    "Retry-After": number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description La place réservée aux photos d'étude est prise. Rien n'a été enregistré. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listStudyPhotos: {
+        parameters: {
+            query?: {
+                source?: components["schemas"]["StudyPhotoSource"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoPage"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant choisi par le client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPhotoCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflit avec l'état des données (doublon, stock, règle). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description La place réservée aux photos d'étude est prise. Rien n'a été enregistré. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    deleteStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant choisi par le client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateStudyPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant choisi par le client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPhotoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPhotoRead"];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readStudyPhotoImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant choisi par le client (UUID). */
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Image JPEG. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudyBenches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBenchRead"][];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    listStudyBenchLabels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyBenchLabelRead"][];
+                };
+            };
+            /** @description Authentification requise : pas de session, ou session inconnue, expirée ou révoquée. Contrôlée avant tout le reste — sans session, on n'apprend rien de l'existence d'une ressource. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Droits insuffisants (rôle `admin` requis, `tester` pour les photos d'étude), ou en-tête `Origin` étranger aux origines autorisées. Porte sur la route, jamais sur une ressource. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

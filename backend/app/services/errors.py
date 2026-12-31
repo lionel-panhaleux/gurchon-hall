@@ -47,3 +47,9 @@ class InvalidRequestError(DomainError):
     def __init__(self, message: str, loc: tuple[str, ...] = ("body",)) -> None:
         super().__init__(message)
         self.loc = loc
+
+
+class StorageFullError(DomainError):
+    """La place réservée aux photos d'étude est prise (507). Rien n'est écrit."""
+
+    status_code = 507

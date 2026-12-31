@@ -72,6 +72,9 @@ EXCLUDED_TABLES = {
     # exclue de l'export par décision de l'utilisateur, le 2026-12-19
     # (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
     "tutorial_progress",
+    # Lot 22 : les photos données à l'étude du scan. Un testeur les gère sur
+    # l'écran d'étude (`docs/lots/22-scan-beta/decisions.md`, D9).
+    "study_photo",
 }
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).
 EXPORTED_THROUGH_DECK = {

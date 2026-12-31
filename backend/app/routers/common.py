@@ -207,7 +207,8 @@ FORBIDDEN_ROLE_OR_ORIGIN = {
     403: {
         "model": ErrorResponse,
         "description": (
-            "Droits insuffisants (rôle `admin` requis), ou en-tête `Origin` "
+            "Droits insuffisants (rôle `admin` requis, `tester` pour les photos "
+            "d'étude), ou en-tête `Origin` "
             "étranger aux origines autorisées. Porte sur la route, jamais sur "
             "une ressource."
         ),
@@ -238,6 +239,16 @@ BAD_GATEWAY = {
             "Le service tiers que la route relaie (VDB, Lot 9) est injoignable, "
             "a dépassé le délai, ou a rendu une réponse inattendue. Rien n'a été "
             "enregistré ; la requête peut se renvoyer plus tard."
+        ),
+    }
+}
+
+INSUFFICIENT_STORAGE = {
+    507: {
+        "model": ErrorResponse,
+        "description": (
+            "La place réservée aux photos d'étude est prise. Rien n'a été "
+            "enregistré."
         ),
     }
 }

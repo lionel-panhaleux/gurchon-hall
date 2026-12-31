@@ -81,3 +81,16 @@ def report_rate_limit() -> str:
     (`GET /comptes-rendus/{token}…`, `REPORT_RATE_LIMIT`, lot Compte-rendu, P8) :
     même jeton que les listes du Lot 13, même raison d'être de la limite."""
     return os.getenv("REPORT_RATE_LIMIT", _DEFAULT_REPORT_RATE_LIMIT)
+
+
+_DEFAULT_SCAN_CONTRIBUTION_RATE_LIMIT = "300/hour"
+
+
+def scan_contribution_rate_limit() -> str:
+    """Débit autorisé pour `PUT /etude/contributions/{photo_id}`
+    (`SCAN_CONTRIBUTION_RATE_LIMIT`, Lot 22) : chaque envoi écrit un fichier.
+    Trois cents par heure couvrent une soirée de scans, dont une partie seulement
+    est tirée au sort ; au-delà, l'appareil garde ses photos et réessaie."""
+    return os.getenv(
+        "SCAN_CONTRIBUTION_RATE_LIMIT", _DEFAULT_SCAN_CONTRIBUTION_RATE_LIMIT
+    )

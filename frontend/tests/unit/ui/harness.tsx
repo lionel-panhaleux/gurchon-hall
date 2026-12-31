@@ -83,6 +83,8 @@ export interface UiServer {
     failures: Map<string, { status: number; body: unknown } | "network">;
     nextId: number;
   };
+  /** Routes `/etude` (Lot 22) : ce que rend le serveur, 204 par défaut. */
+  study: (request: Request, url: URL) => unknown;
   requests: Array<{ method: string; path: string; search: string }>;
   client: ReturnType<typeof createClient<paths>>;
 }
@@ -105,6 +107,7 @@ function createUiServer(): UiServer {
       profileBodies: [],
     },
     shares: { list: [], bodies: [], failures: new Map(), nextId: 100 },
+    study: () => undefined,
     requests: [],
     client: null as unknown as UiServer["client"],
   };
@@ -123,6 +126,11 @@ function createUiServer(): UiServer {
       if (version) {
         const body = ui.versionLegality.get(`${version[1]}/${version[2]}`);
         return body === undefined ? json({ detail: "Version introuvable." }, 404) : json(body);
+      }
+      if (url.pathname.startsWith("/etude")) {
+        const answer = await ui.study(request, url);
+        if (answer === undefined) return new Response(null, { status: 204 });
+        return answer instanceof Response ? answer : json(answer);
       }
       if (url.pathname === "/bundles") return json(ui.bundles);
       if (url.pathname === "/moi/partages" || /^\/decks\/\d+\/partages$/.test(url.pathname)) {
@@ -271,7 +279,7 @@ export interface AppOptions {
   catalog?: boolean;
   server?: FakeServer;
   /** Compte connu localement (copie du dernier `GET /moi`), écrit avant le premier rendu (Lot 12). */
-  account?: { id: number; email: string; username: string; role: "user" | "admin"; display_name?: string | null };
+  account?: { id: number; email: string; username: string; role: "user" | "tester" | "admin"; display_name?: string | null };
   /** Réglage du serveur simulé des lectures en ligne avant le premier rendu (sessions du compte…). */
   configure?: (ui: UiServer) => void;
 }

@@ -124,6 +124,12 @@
   object-fit: contain;
 }
 
+.scan-contact__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .scan-camera__hint {
   min-height: 2.8em;
   margin: 0;

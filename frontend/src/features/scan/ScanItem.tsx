@@ -39,7 +39,13 @@ export function ScanItem({
     // Carte sans extension au catalogue : la feuille de correction le dira.
     if (cardSetId === null) return onCorrect();
     void action.run(() =>
-      confirmScan(runtime, db, scan.id, { cardId: known.id, languageCode, cardSetId, quantity: 1, inventory }),
+      confirmScan(
+        runtime,
+        db,
+        scan.id,
+        { cardId: known.id, languageCode, cardSetId, quantity: 1, inventory },
+        { outcome: "validated" },
+      ),
     );
   };
 

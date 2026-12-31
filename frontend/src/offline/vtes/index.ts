@@ -513,6 +513,7 @@ export {
   PHOTO_RETENTION_MS,
   ScansDb,
   addScan,
+  addStudyDraft,
   confirmScan,
   deleteExpiredPhotos,
   deleteScansDb,
@@ -521,4 +522,6 @@ export {
   scansDbName,
   scansDbOf,
 } from "./scans";
-export type { ScanChoice, ScanReading, ScanRow } from "./scans";
+export type { ScanChoice, ScanReading, ScanRow, ScanShot, StudyDraft } from "./scans";
+export { isScanSharingOn, sendContributions, setScanSharing, subscribeScanSharing, toBase64, willContribute } from "./scanStudy";
+export type { Contribution, DeviceInfo, ScanFeedback, ScanOutcome } from "./scanStudy";

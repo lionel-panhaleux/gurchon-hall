@@ -22,7 +22,20 @@ export function draftFor(card: CardRow, row: ScanRow, languages: readonly string
   };
 }
 
-/** Ce que la lecture laisse incertain, à vérifier avant de confirmer. */
+/**
+ * Sur combien de points la réponse s'écarte de la proposition affichée : la carte,
+ * la langue, l'extension. Une carte non reconnue ne proposait rien : trois.
+ */
+export function differencesOf(proposed: ScanDraft | null, chosen: ScanDraft): number {
+  if (!proposed) return 3;
+  return [
+    proposed.card?.id !== chosen.card?.id,
+    proposed.languageCode !== chosen.languageCode,
+    proposed.cardSetId !== chosen.cardSetId,
+  ].filter(Boolean).length;
+}
+
+/** Ce que la lecture laisse incertain, à vérifier avant de valider. */
 export function doubtsOf(row: ScanRow, card: CardRow, languages: readonly string[]): string[] {
   const language = row.reading?.languageCode;
   return [

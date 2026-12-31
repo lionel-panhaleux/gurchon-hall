@@ -46,3 +46,14 @@ export function deviceLabel(userAgent: string | null | undefined): string {
   if (system) return `Navigateur sur ${system}`;
   return UNKNOWN_DEVICE;
 }
+
+/** Navigateur et version majeure (« Chrome 143 »), ou `null` s'il est inconnu. */
+export function browserVersion(userAgent: string): string | null {
+  const known = BROWSERS.find(([pattern]) => pattern.test(userAgent));
+  if (!known) return null;
+  const [pattern, name] = known;
+  // Safari met sa version avant son nom (« Version/18.2 … Safari/605 »).
+  const from = name === "Safari" ? userAgent.indexOf("Version/") : userAgent.search(pattern);
+  const major = /\/(\d+)/.exec(userAgent.slice(from))?.[1];
+  return major ? `${name} ${major}` : name;
+}

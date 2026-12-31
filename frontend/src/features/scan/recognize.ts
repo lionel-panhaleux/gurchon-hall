@@ -23,6 +23,7 @@ export async function recognize(
   engine: OcrEngine,
   index: CardIndex,
 ): Promise<{ reading: ScanReading | null; preview: Blob | null }> {
+  const started = performance.now();
   const bitmap = await createImageBitmap(photo, { imageOrientation: "from-image" });
   try {
     const { canvas, context } = draw(bitmap, 1);
@@ -30,7 +31,7 @@ export async function recognize(
     const image = { width, height, data: toGray(context.getImageData(0, 0, width, height).data) };
     const flat = cardImage(image);
     const result = await scanCard(toBmp(photoImage(image)), engine, index, flat ? { card: toBmp(flat) } : {});
-    const reading = readingOf(result);
+    const reading = readingOf(result, performance.now() - started);
     const scale = PREVIEW_SIDE / Math.min(width, height);
     const preview =
       reading && scale < 1 ? await draw(bitmap, scale).canvas.convertToBlob({ type: "image/jpeg", quality: 0.8 }) : null;

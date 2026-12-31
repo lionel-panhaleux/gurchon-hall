@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardReader } from "../../../../src/features/scan/scanClient";
 import { scanCardsFrom, withTranslatedTexts } from "../../../../src/features/scan/scanCatalog";
-import { daysLeft, doubtsOf, draftFor } from "../../../../src/features/scan/scanDraft";
+import { daysLeft, differencesOf, doubtsOf, draftFor } from "../../../../src/features/scan/scanDraft";
 import { ScanQueue } from "../../../../src/features/scan/scanQueue";
 import { readingOf } from "../../../../src/features/scan/scanReading";
 import { addScan, listScans, scansDbOf, type CardRow, type ScanReading, type ScanRow } from "../../../../src/offline/vtes";
@@ -21,7 +21,7 @@ const card = (over: Partial<CardRow> = {}): CardRow =>
   }) as CardRow;
 
 const READING: ScanReading = { cardIds: [1], cardSetId: 5, setSure: true, languageCode: "EN" };
-const row = (reading: ScanReading | null): ScanRow => ({ id: "a", takenAt: 0, photo: null, status: "read", reading });
+const row = (reading: ScanReading | null): ScanRow => ({ id: "a", takenAt: 0, photo: null, status: "read", reading, shot: { capture: "auto" }, draw: 1 });
 
 describe("scanCardsFrom", () => {
   it("met le catalogue du miroir au format de la librairie, l'extension désignée par son identifiant", () => {
@@ -52,25 +52,26 @@ describe("scanCardsFrom", () => {
 describe("readingOf", () => {
   const candidates = [{ card: { id: 1 } }, { card: { id: 2 } }] as never;
   it("sans carte reconnue, pas de lecture", () => {
-    expect(readingOf({ candidates: [], printings: [], languageHint: "fr" })).toBeNull();
+    expect(readingOf({ candidates: [], printings: [], languageHint: "fr" }, 1234.5)).toBeNull();
   });
   it("garde les cartes dans l'ordre, l'extension et la langue", () => {
     const printings = [{ printing: { setCode: "5" }, reason: "copyright-year" }] as never;
-    expect(readingOf({ candidates, printings, languageHint: "fr" })).toEqual({
+    expect(readingOf({ candidates, printings, languageHint: "fr" }, 1234.5)).toEqual({
       cardIds: [1, 2],
       cardSetId: 5,
       setSure: true,
       languageCode: "FR",
+      ms: 1235,
     });
   });
   it("une extension par défaut n'est pas sûre, une carte sans extension n'en a pas", () => {
     const printings = [{ printing: { setCode: "5" }, reason: "fallback" }] as never;
-    expect(readingOf({ candidates, printings, languageHint: null })).toMatchObject({ setSure: false, languageCode: null });
-    expect(readingOf({ candidates, printings: [], languageHint: null })).toMatchObject({ cardSetId: null, setSure: false });
+    expect(readingOf({ candidates, printings, languageHint: null }, 1234.5)).toMatchObject({ setSure: false, languageCode: null });
+    expect(readingOf({ candidates, printings: [], languageHint: null }, 1234.5)).toMatchObject({ cardSetId: null, setSure: false });
   });
 });
 
-describe("le brouillon d'une carte à confirmer", () => {
+describe("le brouillon d'une carte à valider", () => {
   it("reprend l'extension et la langue lues", () => {
     expect(draftFor(card(), row(READING), ["EN", "FR"])).toEqual({ card: card(), languageCode: "EN", cardSetId: 5 });
     expect(doubtsOf(row(READING), card(), ["EN", "FR"])).toEqual([]);
@@ -85,6 +86,15 @@ describe("le brouillon d'une carte à confirmer", () => {
     const unsure = row({ ...READING, setSure: false, languageCode: null });
     expect(doubtsOf(unsure, card(), ["EN"])).toEqual(["extension", "langue"]);
     expect(doubtsOf(unsure, card({ cardSetIds: [5] }), ["EN"])).toEqual(["langue"]);
+  });
+  it("compte les écarts entre la proposition et la réponse", () => {
+    const shown = draftFor(card(), row(READING), ["EN", "FR"]);
+    const other = { card: card({ id: 2 }), languageCode: "FR", cardSetId: 8 };
+    expect(differencesOf(shown, { ...shown })).toBe(0);
+    expect(differencesOf(shown, { ...shown, languageCode: "FR" })).toBe(1);
+    expect(differencesOf(shown, other)).toBe(3);
+    // Rien n'était proposé : tout est à dire.
+    expect(differencesOf(null, shown)).toBe(3);
   });
   it("compte les jours de garde entamés", () => {
     const day = 86_400_000;
@@ -101,7 +111,7 @@ describe("ScanQueue", () => {
 
   it("lit les photos une à une avec un seul lecteur ; une photo illisible n'arrête pas les autres", async () => {
     const db = scansDbOf(freshDbName("queue"));
-    for (const at of [1, 2, 3]) await addScan(db, new Blob(["x"]), at);
+    for (const at of [1, 2, 3]) await addScan(db, new Blob(["x"]), undefined, { takenAt: at });
     let calls = 0;
     let opened = 0;
     const queue = new ScanQueue(db, async () => {

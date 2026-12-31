@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { Blob as NodeBlob } from "node:buffer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardReader } from "../../../src/features/scan/scanClient";
 import {
@@ -33,7 +34,8 @@ vi.mock("../../../src/features/scan/scanClient", () => ({ openCardReader: scan.o
 vi.mock("../../../src/features/scan/camera", () => scan.camera);
 
 const READING: ScanReading = { cardIds: [1, 2], cardSetId: 9, setSure: true, languageCode: "EN" };
-const photo = () => new Blob(["photo"]);
+// Celui de Node : jsdom ne sait ni lire le sien, ni le recopier dans IndexedDB.
+const photo = () => new NodeBlob(["photo"]) as unknown as Blob;
 /** Une table vide : aucune carte dans le cadre. */
 const EMPTY_TABLE = { gray: new Uint8Array(240 * 320).fill(220), width: 240, height: 320, sharpness: 0 };
 
@@ -64,9 +66,9 @@ async function open(options: Parameters<typeof renderApp>[0] = {}) {
 }
 
 /** Un scan déjà lu, comme le laisse la file de lecture. */
-async function seedRead(db: ReturnType<typeof scansDbOf>, reading: ScanReading | null = READING, at = Date.now()) {
+async function seedRead(db: ReturnType<typeof scansDbOf>, reading: ScanReading | null = READING, takenAt = Date.now(), draw = 0.9) {
   await act(async () => {
-    await saveReading(db, await addScan(db, photo(), at), reading);
+    await saveReading(db, await addScan(db, photo(), undefined, { takenAt, draw }), reading);
   });
 }
 
@@ -89,7 +91,7 @@ describe("l'entrée dans la Collection", () => {
   });
 });
 
-describe("la liste à confirmer", () => {
+describe("la liste à valider", () => {
   it("des photos choisies se lisent ; confirmer ajoute la carte et supprime le scan", async () => {
     const { db, stock } = await open();
     expect(await screen.findByTestId("scans-empty")).toBeInTheDocument();
@@ -289,5 +291,103 @@ describe("la prise de vue", () => {
     const late = {};
     await act(async () => grant(late));
     expect(scan.camera.closeCamera).toHaveBeenCalledWith(late);
+  });
+});
+
+describe("aider à améliorer la lecture", () => {
+  type Sent = { outcome: string; contact: boolean; photo: string; reading: unknown };
+  /** Ouvre l'écran en ligne, avec un scan tiré au sort, et garde ce qui part à l'étude. */
+  async function openDrawn(reading: ScanReading | null) {
+    const sent: Sent[] = [];
+    const app = await open({
+      online: true,
+      configure: (ui) => {
+        ui.study = async (request) => void sent.push((await request.json()) as Sent);
+      },
+    });
+    await seedRead(app.db, reading, Date.now(), 0.1);
+    return { ...app, sent };
+  }
+  const correctTo = async (card: RegExp, term: string) => {
+    fireEvent.click(await screen.findByTestId("scan-correct"));
+    const sheet = await screen.findByTestId("scan-correction");
+    fireEvent.change(within(sheet).getByRole("searchbox"), { target: { value: term } });
+    fireEvent.click(await within(sheet).findByRole("button", { name: card }));
+    fireEvent.click(within(sheet).getByTestId("scan-correction-save"));
+  };
+
+  it("est activé d'office, dit ce qui part, et envoie une photo validée tirée au sort", async () => {
+    const { sent } = await openDrawn(READING);
+    expect(screen.getByTestId("scan-sharing")).toBeChecked();
+    expect(screen.getByRole("switch", { name: /gardée sur le serveur jusqu'à la fin de l'étude/ })).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId("scan-confirm"));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ outcome: "validated", contact: false, photo: btoa("photo") });
+  });
+
+  it("coupé, rien ne part", async () => {
+    const { db, sent } = await openDrawn(READING);
+    fireEvent.click(screen.getByTestId("scan-sharing"));
+    await waitFor(() => expect(screen.getByTestId("scan-sharing")).not.toBeChecked());
+    fireEvent.click(await screen.findByTestId("scan-confirm"));
+    await screen.findByTestId("scans-empty");
+    expect(await db.contributions.count()).toBe(0);
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByTestId("scan-sharing"));
+    await waitFor(() => expect(screen.getByTestId("scan-sharing")).toBeChecked());
+  });
+
+  it.each([
+    ["scan-contact-yes", true],
+    ["scan-contact-no", false],
+  ])("rien de juste dans la lecture : demande s'il faut joindre le compte (%s)", async (button, contact) => {
+    const { sent } = await openDrawn(null);
+    await correctTo(/Theo Bell/, "theo");
+    expect(await screen.findByTestId("scan-contact")).toHaveTextContent("votre adresse e-mail");
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByTestId(button));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ outcome: "corrected", contact });
+  });
+
+  it("fermer la question revient à la correction sans rien enregistrer", async () => {
+    const { db, stock } = await openDrawn(null);
+    await correctTo(/Theo Bell/, "theo");
+    const question = await screen.findByTestId("scan-contact");
+    fireEvent.click(within(question).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByTestId("scan-contact")).toBeNull());
+    expect(await listScans(db)).toHaveLength(1);
+    expect(await stock()).toEqual([]);
+  });
+
+  it("une photo non tirée ne pose pas la question", async () => {
+    const { db } = await open();
+    await seedRead(db, null);
+    await correctTo(/Theo Bell/, "theo");
+    await screen.findByTestId("scans-empty");
+    expect(screen.queryByTestId("scan-contact")).toBeNull();
+    expect(await db.contributions.count()).toBe(0);
+  });
+
+  it("hors ligne, la photo attend le réseau, puis un nouvel essai tous les quarts d'heure", async () => {
+    const timers = vi.spyOn(window, "setInterval");
+    let status = 503;
+    const { db } = await open({
+      configure: (ui) => {
+        ui.study = () => new Response(null, { status });
+      },
+    });
+    await seedRead(db, READING, Date.now(), 0.1);
+    fireEvent.click(await screen.findByTestId("scan-confirm"));
+    await screen.findByTestId("scans-empty");
+    expect(await db.contributions.count()).toBe(1);
+    act(() => setOnline(true));
+    await waitFor(() => expect(timers.mock.calls.some(([, delay]) => delay === 900_000)).toBe(true));
+    const retry = timers.mock.calls.find(([, delay]) => delay === 900_000)?.[0] as () => void;
+    status = 204;
+    await waitFor(async () => {
+      act(() => retry());
+      expect(await db.contributions.count()).toBe(0);
+    });
   });
 });

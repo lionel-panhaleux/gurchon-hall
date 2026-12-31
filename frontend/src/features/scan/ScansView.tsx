@@ -1,6 +1,7 @@
 import { useId, useState, type ChangeEvent } from "react";
 import { CameraIcon, ImagesIcon } from "@phosphor-icons/react";
 import { LoadingState } from "../../components/Loading";
+import { Switch } from "../../components/Switch";
 import { plural } from "../../labels";
 import { addScan, type ScanRow } from "../../offline/vtes";
 import { useCatalog } from "../catalog/catalogContext";
@@ -15,11 +16,12 @@ import { ScanCorrection } from "./ScanCorrection";
 import { ScanItem } from "./ScanItem";
 import type { QueueState } from "./scanQueue";
 import { useScanQueue, useScans, useScansDb } from "./useScans";
+import { useScanSharing } from "./useScanSharing";
 import "./scans.css";
 
 /**
  * « Lectures à valider » (Lot 22, bêta) : on scanne en rafale, l'appareil lit les cartes,
- * et chacune attend ici qu'on la confirme ou qu'on la corrige. Rien n'entre dans
+ * et chacune attend ici qu'on la valide ou qu'on la corrige. Rien n'entre dans
  * la collection sans ce geste.
  */
 export function ScansView() {
@@ -33,7 +35,9 @@ export function ScansView() {
   // Sans catalogue, rien à rapprocher : les photos attendent.
   const queued = catalog.count ? (scans ?? []).filter((scan) => scan.status === "queued").length : 0;
   const queue = useScanQueue(queued);
+  const [sharing, setSharing] = useScanSharing();
   const importId = useId();
+  const sharingId = useId();
 
   const importFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -59,11 +63,19 @@ export function ScansView() {
           Lectures à valider <BetaTag />
         </h2>
         <p className="page-meta">
-          Les cartes scannées attendent ici : rien n'entre dans la collection sans votre accord. Les photos restent sur
-          cet appareil et disparaissent dès que la carte est validée ou corrigée, au plus tard après 7 jours.
+          Les cartes scannées attendent ici : rien n'entre dans la collection sans votre accord. Les photos
+          disparaissent de cet appareil dès que la carte est validée ou corrigée, au plus tard après 7 jours.
         </p>
         <HelpLink topic="scan" testId="help-link-scan" />
       </div>
+      <Switch
+        id={sharingId}
+        checked={sharing}
+        onChange={setSharing}
+        label="Aider à améliorer la lecture"
+        hint="Une partie des photos, tirée au sort, est gardée sur le serveur jusqu'à la fin de l'étude, avec votre réponse et le modèle de l'appareil. Ni votre compte ni la position ne sont enregistrés. Une photo partie ne peut plus être retirée."
+        data-testid="scan-sharing"
+      />
 
       {catalog.count === 0 && <CatalogPanel compact />}
 
@@ -113,8 +125,8 @@ export function ScansView() {
 
       {scanning && (
         <ScanCamera
-          onPhoto={async (photo) => {
-            await addScan(db, photo);
+          onPhoto={async (photo, shot) => {
+            await addScan(db, photo, shot);
           }}
           onClose={() => setScanning(false)}
         />

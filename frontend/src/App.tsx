@@ -24,6 +24,7 @@ import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
 import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
+import { useContributionSender } from "./features/scan/useScanSharing";
 import { useExpiredPhotosCleanup } from "./features/scan/useScans";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
@@ -70,6 +71,7 @@ const NotebookPage = lazy(() => import("./features/games/NotebookPage").then((m)
 const SyncPage = lazy(() => import("./features/sync/SyncPage").then((m) => ({ default: m.SyncPage })));
 const SearchPage = lazy(() => import("./features/search/SearchPage").then((m) => ({ default: m.SearchPage })));
 const AccountPage = lazy(() => import("./features/auth/AccountPage").then((m) => ({ default: m.AccountPage })));
+const StudyPage = lazy(() => import("./features/study/StudyPage").then((m) => ({ default: m.StudyPage })));
 const HelpPage = lazy(() => import("./features/help/HelpPage").then((m) => ({ default: m.HelpPage })));
 
 const ReleaseJournalPage = lazy(() =>
@@ -254,6 +256,8 @@ function Page({ route }: { route: Route }) {
       return <HelpPage article={route.article} />;
     case "releases":
       return <ReleaseJournalPage />;
+    case "study":
+      return <StudyPage />;
     case "search":
       // Pas de `key` sur le deck : la page réécrit elle-même `q` et `deck` dans l'adresse
       // (`replaceState`), et `useRoute` relit l'adresse à chaque rendu. Une clé tirée du
@@ -491,6 +495,7 @@ const SLASH_BINDING = (onSearchPage: boolean): ShortcutBinding => ({
  */
 function AppShell() {
   useExpiredPhotosCleanup();
+  useContributionSender();
   const online = useConnectivity();
   const { activeKey: tourKey } = useTour();
   const route = useRoute();

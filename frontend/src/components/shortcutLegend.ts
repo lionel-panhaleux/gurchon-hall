@@ -146,6 +146,7 @@ const SCREEN_TITLES: Record<Route["name"], string> = {
   account: "Compte",
   help: "Aide",
   releases: "Journal des versions",
+  study: "Étude du scan",
   search: "Chercher",
   "not-found": "Page introuvable",
 };

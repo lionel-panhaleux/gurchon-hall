@@ -3,6 +3,7 @@ import { guideRect } from "gurchon-card-scan";
 import { Sheet, SheetHeader } from "../../components/Sheet";
 import { plural } from "../../labels";
 import { createAim, type AimHint } from "./aim";
+import type { ScanShot } from "../../offline/vtes";
 import {
   closeCamera,
   createFrameGrabber,
@@ -42,14 +43,21 @@ const same = (a: Aiming, b: Aiming) =>
  * dans le cadre se photographie toute seule. La lecture se fait pendant ce temps
  * et ne retient jamais la carte suivante.
  */
-export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Promise<void>; onClose: () => void }) {
+export function ScanCamera({
+  onPhoto,
+  onClose,
+}: {
+  onPhoto: (photo: Blob, shot: ScanShot) => Promise<void>;
+  onClose: () => void;
+}) {
   const titleId = useId();
   const zoomId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const shootRef = useRef<() => Promise<void>>(async () => {});
+  const shootRef = useRef<(capture: "auto" | "shutter") => Promise<void>>(async () => {});
   const onPhotoRef = useRef(onPhoto);
+  const zoomRef = useRef<number | undefined>(undefined);
   const [aiming, setAiming] = useState(START);
   const [shots, setShots] = useState(0);
   const [zoom, setZoomRange] = useState<ZoomRange | null>(null);
@@ -66,12 +74,12 @@ export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Pro
     let timer = 0;
     const aim = createAim();
 
-    const shoot = async () => {
+    const shoot = async (capture: "auto" | "shutter") => {
       if (!video.videoWidth) return;
       aim.taken();
       try {
         const photo = await takePhoto(video);
-        await onPhotoRef.current(photo);
+        await onPhotoRef.current(photo, { capture, zoom: zoomRef.current });
         navigator.vibrate?.(60);
         if (active) setShots((count) => count + 1);
       } catch {
@@ -89,7 +97,7 @@ export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Pro
         const { fire, hint, found } = aim.push(frame);
         const next = { hint, found, width: frame.width, height: frame.height };
         setAiming((current) => (same(current, next) ? current : next));
-        if (fire) await shoot();
+        if (fire) await shoot("auto");
       }
       if (active) timer = window.setTimeout(() => void analyse(), Math.max(30, INTERVAL_MS - (performance.now() - started)));
     };
@@ -103,6 +111,7 @@ export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Pro
       await video.play().catch(() => {});
       const range = await tuneCamera(stream);
       if (!active) return;
+      zoomRef.current = range?.value;
       setZoomRange(range);
       await analyse();
     };
@@ -128,6 +137,7 @@ export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Pro
   }, [onClose]);
 
   const changeZoom = (value: number) => {
+    zoomRef.current = value;
     setZoomRange((range) => range && { ...range, value });
     if (streamRef.current) void setZoom(streamRef.current, value);
   };
@@ -171,7 +181,7 @@ export function ScanCamera({ onPhoto, onClose }: { onPhoto: (photo: Blob) => Pro
         <button
           type="button"
           className="btn btn-secondary"
-          onClick={() => void shootRef.current()}
+          onClick={() => void shootRef.current("shutter")}
           data-testid="scan-camera-shoot"
         >
           Photographier

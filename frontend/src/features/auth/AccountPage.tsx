@@ -17,6 +17,7 @@ import "../sync/releaseNotes.css";
 import { InlineEditorHold } from "../games/InlineEditorHold";
 import { AccountReports } from "../report/AccountReports";
 import { AccountShares } from "../share/AccountShares";
+import { canStudy } from "../study/studyModel";
 
 const OFFLINE_REASON = "Indisponible hors ligne.";
 const PASSWORD_CHANGED = "Mot de passe changé. Vos autres appareils devront se reconnecter.";
@@ -131,6 +132,21 @@ export function AccountPage() {
             </Link>
           </section>
 
+          {canStudy(account?.role) && (
+            <section className="account-section" aria-labelledby="account-study-title">
+              <h3 id="account-study-title" className="kicker">
+                Étude du scan
+              </h3>
+              <Link to={{ name: "study" }} className="account-row" data-testid="account-study-row">
+                <span className="account-row__text">
+                  <span className="row__name">Ouvrir le jeu d'étude</span>
+                  <span className="row__meta">Photos étiquetées et bancs de mesure</span>
+                </span>
+                <CaretRightIcon size={18} className="row__arrow" aria-hidden="true" />
+              </Link>
+            </section>
+          )}
+
           {!isDesktop && shares}
 
           <ExportSection account={account ?? null} online={status.online} pending={status.pending} />
@@ -173,9 +189,9 @@ function AccountHeader({ account }: { account: LocalAccount | null }) {
           {account.email}
         </p>
       )}
-      {account?.role === "admin" && (
+      {account && account.role !== "user" && (
         <span className="legality-tag legality-tag--legal account-header__role" data-testid="account-role">
-          Administrateur
+          {account.role === "admin" ? "Administrateur" : "Testeur"}
         </span>
       )}
     </header>

@@ -4,20 +4,23 @@ import { Sheet, SheetFooter, SheetHeader } from "../../components/Sheet";
 import { Stepper } from "../../components/Stepper";
 import { useGuardedAction } from "../../components/useGuardedAction";
 import { cardLabel, cardSetLabelById } from "../../labels";
-import { confirmScan, useVtesOffline, type CardRow, type ScanRow } from "../../offline/vtes";
+import { confirmScan, isScanSharingOn, useVtesOffline, willContribute, type CardRow, type ScanRow } from "../../offline/vtes";
 import { CardPicker } from "../catalog/CardPicker";
 import { InventoryField } from "../stock/InventoryField";
 import { useCardSetOptions } from "../stock/useCardSetOptions";
 import type { InventoryChoice } from "../stock/useInventoryChoice";
 import { useLanguageOptions } from "../stock/useLanguageOptions";
+import { ContactQuestion } from "./ContactQuestion";
 import { ScanPhoto } from "./ScanPhoto";
-import { draftFor, type ScanDraft } from "./scanDraft";
+import { differencesOf, draftFor, type ScanDraft } from "./scanDraft";
 import { useScanCards } from "./useScanCards";
 import { useScansDb } from "./useScans";
 
 /**
  * Corriger un scan, la photo sous les yeux : carte, langue, extension, nombre.
- * Enregistrer vaut confirmation, la photo est alors supprimée.
+ * Enregistrer vaut validation, la photo est alors supprimée. Si rien de la lecture
+ * n'était juste et que la photo part à l'étude, on demande d'abord s'il faut y
+ * joindre le compte.
  */
 export function ScanCorrection({
   scan,
@@ -39,11 +42,12 @@ export function ScanCorrection({
   const [edited, setEdited] = useState<ScanDraft | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [invalid, setInvalid] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   const codes = languages.map((language) => language.code);
   const first = proposed?.at(0);
-  const draft: ScanDraft =
-    edited ?? (first ? draftFor(first, scan, codes) : { card: null, languageCode: "FR", cardSetId: null });
+  const shown = first ? draftFor(first, scan, codes) : null;
+  const draft: ScanDraft = edited ?? shown ?? { card: null, languageCode: "FR", cardSetId: null };
   const { card, cardSetId } = draft;
 
   const pick = (next: CardRow) => {
@@ -53,19 +57,19 @@ export function ScanCorrection({
     setEdited({ ...fresh, languageCode: edited?.languageCode ?? fresh.languageCode });
   };
 
-  const save = async () => {
+  const differences = differencesOf(shown, draft);
+  const outcome = differences === 0 ? "validated" : "corrected";
+
+  const save = async (contact?: boolean) => {
     if (!card || cardSetId === null) return setInvalid("Choisissez une carte.");
     if (!Number.isInteger(quantity) || quantity < 1) return setInvalid("Indiquez au moins un exemplaire.");
     setInvalid(null);
-    const done = await action.run(() =>
-      confirmScan(runtime, db, scan.id, {
-        cardId: card.id,
-        languageCode: draft.languageCode,
-        cardSetId,
-        quantity,
-        inventory: destination.arg,
-      }),
-    );
+    if (contact === undefined && differences === 3 && willContribute(scan, outcome, isScanSharingOn(db.name))) {
+      return setAsking(true);
+    }
+    setAsking(false);
+    const choice = { cardId: card.id, languageCode: draft.languageCode, cardSetId, quantity, inventory: destination.arg };
+    const done = await action.run(() => confirmScan(runtime, db, scan.id, choice, { outcome, contact }));
     if (done) onClose();
   };
 
@@ -153,6 +157,7 @@ export function ScanCorrection({
           primaryTestId="scan-correction-save"
         />
       </form>
+      {asking && <ContactQuestion onAnswer={(contact) => void save(contact)} onClose={() => setAsking(false)} />}
     </Sheet>
   );
 }

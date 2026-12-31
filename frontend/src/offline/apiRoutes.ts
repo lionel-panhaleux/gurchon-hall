@@ -61,6 +61,9 @@ export const API_ROUTE_PREFIXES: readonly string[] = [
   // Lot 14b : prêts de cartes (`/prets`, `/prets/{id}`, `/prets/{id}/retours`).
   // La vue côté client vit dans le hash, sous un autre nom (`#/collection`).
   "/prets",
+  // Lot 22 : jeu d'étude du scan (`/etude/photos`, `/etude/bancs`…). L'écran des
+  // testeurs vit dans le hash (`#/etude`).
+  "/etude",
   // Documentation générée par FastAPI.
   "/docs",
   "/redoc",

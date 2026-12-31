@@ -470,7 +470,7 @@ def collected(folder, **changes) -> str:
     photo_id = str(uuid4())
     record = {
         "id": photo_id,
-        "author": "martin",
+        "author": "collecteur",
         "capture": "auto",
         "zoom": 2,
         "cardId": 100845,
@@ -497,7 +497,7 @@ def test_import_links_authors_by_address_and_can_run_twice(db, cards, tmp_path):
     orphan = collected(folder, author="bob", capture=None, zoom=None, language=None)
     unknown = collected(folder, cardId=1)
     promo = collected(folder, setCode="BC014db9b6", note="de nuit")
-    authors = {"martin": "Moi@Example.com"}
+    authors = {"collecteur": "Moi@Example.com"}
 
     counts = study_photos.import_photos(db, folder.parent, authors)
     assert counts == {
@@ -542,12 +542,12 @@ def test_the_command_line(db_engine, db, cards, tmp_path, monkeypatch, capsys):
     folder.mkdir()
     collected(folder)
     make_account(db, email="moi@example.com", username="moi")
-    link = ["--author", "martin=moi@example.com"]
+    link = ["--author", "collecteur=moi@example.com"]
     assert study_photos.main(["import", str(folder), *link]) == 0
     assert "importées : 1" in capsys.readouterr().out
     assert study_photos.main(["import", str(tmp_path / "absent")]) == 1
     with pytest.raises(SystemExit):
-        study_photos.main(["import", str(folder), "--author", "martin"])
+        study_photos.main(["import", str(folder), "--author", "collecteur"])
     assert study_photos.main(["purge", "--before", "2027-01-01"]) == 0
     assert "--yes" in capsys.readouterr().out
     source = ["--source", "study", "--yes"]

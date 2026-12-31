@@ -11,7 +11,7 @@ est son dossier de données, ou le dossier `photos` qu'il contient, avec un
 date : relancer la commande n'ajoute que ce qui manque. Rien n'est modifié dans
 le dossier d'origine.
 
-L'auteur d'une photo devient le compte de même adresse. `--author martin=<adresse>`
+L'auteur d'une photo devient le compte de même adresse. `--author collecteur=<adresse>`
 rattache un ancien nom à une adresse. Une photo dont l'auteur n'a pas de compte
 est importée sans auteur : seuls les administrateurs la voient.
 

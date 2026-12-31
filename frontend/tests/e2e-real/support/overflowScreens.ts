@@ -241,7 +241,7 @@ export async function walkScreens(
   await visit("#/collection?rangement=prets&vue=journal", "journal-row", "journal des prêts");
 
   await seedScan(page, long);
-  await visit("#/collection?rangement=a-confirmer", "scan-item", "À confirmer");
+  await visit("#/collection?rangement=a-valider", "scan-item", "Lectures à valider");
   await page.getByTestId("scan-correct").click();
   await expect(page.getByTestId("scan-chosen")).toBeVisible();
   await check("correction d'une carte scannée");

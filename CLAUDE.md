@@ -140,8 +140,8 @@ défaut), la comparaison d'une liste partagée à un deck
 depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
 le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
 la checklist d'assemblage d'un deck
-(`#/decks/<clé>/checklist`, depuis le Lot 17), les cartes scannées à confirmer
-(`#/collection?rangement=a-confirmer`, bêta du Lot 22, pas encore en production) (`frontend/src/features/`, routeur
+(`#/decks/<clé>/checklist`, depuis le Lot 17), les cartes scannées à valider
+(`#/collection?rangement=a-valider`, bêta du Lot 22, pas encore en production) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
 sessions, export, accès à Synchronisation, versions, et « Listes partagées » depuis

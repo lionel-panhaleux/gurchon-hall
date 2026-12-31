@@ -13,7 +13,7 @@ import {
 import { renderApp, setOnline } from "./harness";
 
 /**
- * Lot 22 (bêta), l'écran « À confirmer » : le moteur de lecture et la caméra sont
+ * Lot 22 (bêta), l'écran « Lectures à valider » : le moteur de lecture et la caméra sont
  * remplacés, la base des scans, la file et la collection sont les vraies.
  */
 
@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const HASH = "#/collection?rangement=a-confirmer";
+const HASH = "#/collection?rangement=a-valider";
 
 async function open(options: Parameters<typeof renderApp>[0] = {}) {
   const app = await renderApp({ online: false, hash: HASH, catalog: true, ...options });
@@ -78,7 +78,7 @@ describe("l'entrée dans la Collection", () => {
     const app = await renderApp({ online: false, hash: "#/collection", catalog: true });
     expect(await screen.findByTestId("scans-link")).toHaveTextContent("Scanner des cartesBêta");
     await seedRead(scansDbOf(app.runtime.db.name));
-    await waitFor(() => expect(screen.getByTestId("scans-link")).toHaveTextContent("1 carte scannée à confirmer"));
+    await waitFor(() => expect(screen.getByTestId("scans-link")).toHaveTextContent("1 carte scannée à valider"));
     fireEvent.click(screen.getByTestId("stock-inventories-open"));
     await waitFor(() =>
       expect(screen.getByTestId("inventory-scans-row")).toHaveTextContent("Rangement fictif · 1 carte scannée"),
@@ -192,7 +192,7 @@ describe("la correction", () => {
     const sheet = await screen.findByTestId("scan-correction");
     expect(within(sheet).getByTestId("scan-photo")).toBeInTheDocument();
     fireEvent.click(await within(sheet).findByRole("radio", { name: "EN" }));
-    fireEvent.click(within(sheet).getByRole("radio", { name: "Œuvre" }));
+    fireEvent.click(await within(sheet).findByRole("radio", { name: "Œuvre" }));
     expect(within(sheet).getByTestId("scan-chosen")).toHaveTextContent("Carte : Œuvre");
     fireEvent.change(within(sheet).getByTestId("scan-card-set"), { target: { value: "9" } });
     fireEvent.click(within(sheet).getByRole("button", { name: "Ajouter : Exemplaires" }));

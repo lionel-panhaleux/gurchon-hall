@@ -62,7 +62,7 @@ export function ScanItem({
               onClick={() => confirm(card)}
               data-testid="scan-confirm"
             >
-              Confirmer
+              Valider
             </button>
           )}
           <button type="button" className="btn btn-secondary" onClick={onCorrect} data-testid="scan-correct">

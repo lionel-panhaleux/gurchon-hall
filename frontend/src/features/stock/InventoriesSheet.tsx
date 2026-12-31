@@ -441,7 +441,7 @@ export function InventoriesSheet({
   onShow: (key: InventoryKey) => void;
   /** Ouvre « Mes prêts », le rangement fictif des prêts (Lot 14b, D8). */
   onShowLoans?: () => void;
-  /** Ouvre « À confirmer », les cartes scannées en attente (Lot 22). */
+  /** Ouvre « Lectures à valider », les cartes scannées en attente (Lot 22). */
   onShowScans?: () => void;
 }) {
   const id = useId();
@@ -505,7 +505,7 @@ function LoansRow({ onShow }: { onShow: () => void }) {
   );
 }
 
-/** « À confirmer » (Lot 22, bêta) : l'autre rangement fictif, celui des cartes scannées. */
+/** « Lectures à valider » (Lot 22, bêta) : l'autre rangement fictif, celui des cartes scannées. */
 function ScansRow({ onShow }: { onShow: () => void }) {
   const scans = useScans();
   return (
@@ -513,7 +513,7 @@ function ScansRow({ onShow }: { onShow: () => void }) {
       <ScansSymbol size={22} />
       <div className="inventory-row__main">
         <button type="button" className="inventory-row__name" onClick={onShow} data-testid="inventory-scans-name">
-          À confirmer
+          Lectures à valider
         </button>
         <span className="inventory-row__sub">
           Rangement fictif{scans !== undefined && ` · ${plural(scans.length, "carte scannée", "cartes scannées")}`}

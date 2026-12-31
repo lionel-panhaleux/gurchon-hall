@@ -18,7 +18,7 @@ import { useScanQueue, useScans, useScansDb } from "./useScans";
 import "./scans.css";
 
 /**
- * « À confirmer » (Lot 22, bêta) : on scanne en rafale, l'appareil lit les cartes,
+ * « Lectures à valider » (Lot 22, bêta) : on scanne en rafale, l'appareil lit les cartes,
  * et chacune attend ici qu'on la confirme ou qu'on la corrige. Rien n'entre dans
  * la collection sans ce geste.
  */
@@ -56,11 +56,11 @@ export function ScansView() {
     <div className="scans-view" data-testid="scans-view">
       <div>
         <h2 className="page-title">
-          À confirmer <BetaTag />
+          Lectures à valider <BetaTag />
         </h2>
         <p className="page-meta">
           Les cartes scannées attendent ici : rien n'entre dans la collection sans votre accord. Les photos restent sur
-          cet appareil et disparaissent dès que la carte est confirmée ou corrigée, au plus tard après 7 jours.
+          cet appareil et disparaissent dès que la carte est validée ou corrigée, au plus tard après 7 jours.
         </p>
         <HelpLink topic="scan" testId="help-link-scan" />
       </div>
@@ -97,12 +97,12 @@ export function ScansView() {
       {scans === undefined && <LoadingState caption="Lecture des scans…" />}
       {scans?.length === 0 && (
         <p className="hint" data-testid="scans-empty">
-          Aucune carte à confirmer.
+          Aucune carte à valider.
         </p>
       )}
       {scans !== undefined && scans.length > 0 && (
         <>
-          <InventoryField choice={destination} testId="scan-inventory" help="Les cartes confirmées y sont rangées." />
+          <InventoryField choice={destination} testId="scan-inventory" help="Les cartes validées y sont rangées." />
           <ul className="scans-list" data-testid="scans-list">
             {scans.map((scan) => (
               <ScanItem key={scan.id} scan={scan} inventory={destination.arg} onCorrect={() => setCorrecting(scan)} />

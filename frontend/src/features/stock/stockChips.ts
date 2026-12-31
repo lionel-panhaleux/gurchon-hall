@@ -26,7 +26,7 @@ function whereChip(input: ChipInput): FilterChip[] {
   if (input.focus) {
     return [{ key: "where", label: `Rangement : ${input.focus.name}`, onClear: input.clear.where, inventory: input.focus }];
   }
-  if (input.where === "scans") return [{ key: "where", label: "À confirmer", onClear: input.clear.where }];
+  if (input.where === "scans") return [{ key: "where", label: "Lectures à valider", onClear: input.clear.where }];
   if (input.where === "loans") return [{ key: "where", label: "Mes prêts", onClear: input.clear.where }];
   return input.where === "decks" ? [{ key: "where", label: "Dans un deck", onClear: input.clear.where }] : [];
 }

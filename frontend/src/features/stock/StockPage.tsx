@@ -86,7 +86,7 @@ export function StockPage({
     );
   }
 
-  // « À confirmer » (Lot 22, bêta) : les cartes scannées, pas encore dans la collection.
+  // « Lectures à valider » (Lot 22, bêta) : les cartes scannées, pas encore dans la collection.
   if (collection.where === "scans") {
     return (
       <div className="page page--stock" data-testid="stock-page" data-view="scans">

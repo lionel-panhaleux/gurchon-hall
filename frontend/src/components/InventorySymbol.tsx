@@ -146,7 +146,7 @@ export function LoansSymbol({ size = 18 }: { size?: number }) {
   );
 }
 
-/** Symbole de « À confirmer » (Lot 22) : les cartes scannées en attente, même trait neutre. */
+/** Symbole de « Lectures à valider » (Lot 22) : les cartes scannées en attente, même trait neutre. */
 export function ScansSymbol({ size = 18 }: { size?: number }) {
   return (
     <span className="inventory-symbol inventory-symbol--loans" data-icon="scans">

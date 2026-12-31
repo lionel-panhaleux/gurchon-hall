@@ -12,7 +12,7 @@ export function ScansLink() {
   return (
     <Link to={{ name: "stock", inventory: "scans" }} className="scans-link" data-testid="scans-link">
       <ScanIcon size={20} aria-hidden="true" />
-      <span>{count > 0 ? `${plural(count, "carte scannée", "cartes scannées")} à confirmer` : "Scanner des cartes"}</span>
+      <span>{count > 0 ? `${plural(count, "carte scannée", "cartes scannées")} à valider` : "Scanner des cartes"}</span>
       <BetaTag />
     </Link>
   );

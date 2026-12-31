@@ -13,8 +13,9 @@ Collection.
 
 - **D1.** Le scan sort en bêta sur le site, avec ce que l'étude sait déjà faire.
 - **D2.** Les cartes se scannent en rafale.
-- **D3.** Un espace réservé de la Collection, « À confirmer », garde les lectures.
+- **D3.** Un espace réservé de la Collection, « Lectures à valider », garde les lectures.
   Chacune se valide à la main et se corrige, avec la photo sous les yeux.
+  Nom choisi le même jour, à la place de « À confirmer » ; le bouton devient « Valider ».
 - **D4.** Une photo est supprimée après 7 jours, ou dès que la lecture est
   confirmée ou corrigée.
 
@@ -40,7 +41,7 @@ reste : aucune photo n'est envoyée.
   l'application puis toutes les heures : tant qu'elle reste fermée, les photos restent
   sur l'appareil.
 - **P6. La lecture demande la page ouverte.** Les photos attendent sinon, et la
-  lecture reprend au retour sur « À confirmer ».
+  lecture reprend au retour sur « Lectures à valider ».
 - **P7. Les fichiers de lecture ne sont pas dans le precache.** Tesseract.js, ses
   modèles anglais et français et les textes traduits des cartes, environ 8 Mo, se
   téléchargent au premier scan et restent en cache pour servir hors ligne. L'application
@@ -76,4 +77,4 @@ reste : aucune photo n'est envoyée.
 4. Passer en mode avion après une première lecture, choisir une photo : elle est lue.
 5. Refuser l'accès à la caméra : le message renvoie vers les photos.
 6. Refaire 1 à 3 sur un iPhone.
-7. Se déconnecter puis se reconnecter : « À confirmer » est vide.
+7. Se déconnecter puis se reconnecter : « Lectures à valider » est vide.

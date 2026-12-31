@@ -62,7 +62,7 @@ export const inInventory = (line: LocalStockLine, key: InventoryKey): boolean =>
 function passesWhere(line: LocalStockLine, where: WhereFilter): boolean {
   if (where === "all") return true;
   if (where === "decks") return hasDeckZone(line);
-  // « À confirmer » ne montre que des scans, pas encore des exemplaires.
+  // « Lectures à valider » ne montre que des scans, pas encore des exemplaires.
   if (where === "scans") return false;
   return where === "loans" ? hasLoansZone(line) : inInventory(line, where);
 }

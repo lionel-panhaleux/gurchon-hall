@@ -70,7 +70,7 @@ test("photos lues, l'une confirmée, l'autre corrigée hors ligne : la collectio
   );
 });
 
-test("en rafale : chaque carte posée se photographie seule, une seule fois, et attend dans « À confirmer »", async ({ page, api }) => {
+test("en rafale : chaque carte posée se photographie seule, une seule fois, et attend dans « Lectures à valider »", async ({ page, api }) => {
   void api; // démarre le back du test
   await fakeCamera(page);
   await openApp(page);

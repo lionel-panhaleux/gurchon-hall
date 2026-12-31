@@ -48,7 +48,7 @@ export function InventoryFilterSelect({
       ))}
       <option value={WHERE_DECKS}>Dans un deck</option>
       <option value={WHERE_LOANS}>Mes prêts</option>
-      <option value={WHERE_SCANS}>À confirmer</option>
+      <option value={WHERE_SCANS}>Lectures à valider</option>
     </select>
   );
 }

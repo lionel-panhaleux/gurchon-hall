@@ -32,13 +32,22 @@ Une idée ne vaut que mesurée sur le jeu d'étude complet. Le banc transforme
 
 ## Collecter et rapatrier
 
-L'outil de collecte (`card-scan/collector/`, en ligne sur
-`https://ocr-staging.spigushe.com`, temporaire) reçoit chaque photo avec son
-étiquette, une seule fois. Les bancs s'en déduisent (`collector/benches.ts`) :
-`all`, `all-en`, `all-fr`, `all-es`, `mixed`, `set-extract`, `old-prints` et
-`hard`, cible 100 chacun.
+Le jeu d'étude vit dans Gurchon Hall depuis le Lot 22 : écran « Étude du scan »
+(`#/etude`) pour les testeurs, et une partie des scans des utilisateurs
+(`user-submitted`). Une photo s'étiquette une fois ; les bancs s'en déduisent
+(`backend/app/services/study_benches.py`) : `all`, `users`, `all-en`, `all-fr`,
+`all-es`, `mixed`, `set-extract`, `old-prints` et `hard`, cible 100 chacun.
 
-`npm run corpus:pull`, connecté avec le compte admin de `ops/secrets/card_scan/accounts.txt`, écrit
+Lire les taux par provenance (`bySource`). Les photos d'utilisateurs sont étiquetées
+par leur réponse, sans relecture, et les corrections y sont surreprésentées : une
+baisse du taux global peut ne venir que d'elles. La référence d'un essai se lit sur
+`bySource.study`. `onDevice` donne ce que les téléphones ont lu en vrai.
+
+L'ancien outil (`card-scan/collector/`, `https://ocr-staging.spigushe.com`) reste en
+ligne jusqu'à la reprise de ses photos ; `npm run collector:pull` en fait un dernier
+rapatriement.
+
+`npm run corpus:pull`, avec un compte administrateur de Gurchon Hall, écrit
 `corpus/photos/` et un `corpus/<banc>/labels.json` par banc. Le banc se lance
 ensuite par dossier : `--corpus corpus/<banc>`.
 

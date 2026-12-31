@@ -496,20 +496,27 @@ def test_import_links_authors_by_address_and_can_run_twice(db, cards, tmp_path):
     by_address = collected(folder, author="Moi@example.com", setCode=None)
     orphan = collected(folder, author="bob", capture=None, zoom=None, language=None)
     unknown = collected(folder, cardId=1)
-    bad_set = collected(folder, setCode="ZZ")
+    promo = collected(folder, setCode="BC014db9b6", note="de nuit")
     authors = {"martin": "Moi@Example.com"}
 
     counts = study_photos.import_photos(db, folder.parent, authors)
-    assert counts == {"importées": 3, "sans compte": 1, "refusées": 2}
+    assert counts == {
+        "importées": 4,
+        "sans compte": 1,
+        "extension inconnue": 1,
+        "refusées": 1,
+    }
     rows = {row.id: row for row in db.query(StudyPhoto)}
     assert rows[mine].user_id == rows[by_address].user_id == owner.id
     assert rows[orphan].user_id is None
     assert (rows[mine].source, rows[mine].language_code) == ("study", "EN")
     assert rows[mine].created_at == datetime(2026, 12, 30, 10)
-    assert unknown not in rows and bad_set not in rows
+    assert unknown not in rows
+    assert rows[promo].card_set_id is None
+    assert rows[promo].note == "Extension BC014db9b6. de nuit"
 
     again = study_photos.import_photos(db, folder, authors)
-    assert again == {"déjà là": 3, "refusées": 2}
+    assert again == {"déjà là": 4, "refusées": 1}
 
 
 def test_purge_counts_first_then_deletes(db, cards, tmp_path, photo_dir):

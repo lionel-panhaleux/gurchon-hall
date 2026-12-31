@@ -1113,15 +1113,24 @@ tableau de motifs (`RefusalLine`), chacun un tableau de `RefusalSegment
 serveur (`rejection-reason`). Les tests lisent la section « messages » des deux
 tables de cas.
 
-## Cartes scannées à confirmer (Lot 22, bêta)
+## Cartes scannées à valider (Lot 22, bêta)
 
 `vtes/scans.ts` garde les photos et les lectures en attente dans une base à part,
-`<base du compte>-scans`, hors du miroir et de sa version. Rien de cette base ne part au
-serveur. `confirmScan` ajoute la carte par un `stock.upsert` ordinaire, puis supprime le
+`<base du compte>-scans`, hors du miroir et de sa version. `confirmScan` ajoute la carte par un `stock.upsert` ordinaire, puis supprime le
 scan et sa photo ; les confirmations passent l'une après l'autre, parce que
 l'opération porte un état et non un ajout. `deleteExpiredPhotos` applique la durée de
 garde de 7 jours, à l'ouverture de l'application puis toutes les heures. `runtime.purge()`
-supprime aussi cette base. Décisions : `docs/lots/22-scan-beta/decisions.md`.
+supprime aussi cette base.
+
+`vtes/scanStudy.ts` donne une partie des photos à l'étude de la lecture. Le tirage se
+fait à la prise (`draw`), pour alléger tout de suite les photos qui ne partiront pas.
+`confirmScan` copie une photo tirée dans la table `contributions`, sous un identifiant
+neuf ; `useContributionSender` l'envoie par `PUT /etude/contributions/{id}`, hors de la
+file `/sync`, quand l'application est ouverte et en ligne. L'envoi est idempotent, un
+échec passager garde la photo, un refus définitif l'écarte, et sept jours après la prise
+elle disparaît. Le réglage vit dans `localStorage`, par compte et par appareil : le
+refus survit à une déconnexion. La table `studyDrafts` garde les photos qu'un testeur
+n'a pas encore étiquetées. Décisions : `docs/lots/22-scan-beta/decisions.md`.
 
 ## Versionnage du schéma IndexedDB
 

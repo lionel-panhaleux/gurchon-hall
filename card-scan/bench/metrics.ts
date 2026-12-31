@@ -7,6 +7,14 @@ import type { ScanResult } from "../src/types.ts";
 export const CAPTURES = ["auto", "shutter", "camera", "gallery"] as const;
 export type Capture = (typeof CAPTURES)[number];
 
+/** D'où vient la photo : prise pour l'étude, ou scan donné par un utilisateur. */
+export const SOURCES = ["study", "user-submitted"] as const;
+export type Source = (typeof SOURCES)[number];
+
+/** Ce que l'utilisateur a fait de la lecture proposée par son téléphone. */
+export const VERDICTS = ["validated", "corrected"] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
 /** Une photo du jeu d'étude et ce qu'on devrait y trouver (`labels.json`). */
 export interface CorpusLabel {
   file: string;
@@ -23,6 +31,15 @@ export interface CorpusLabel {
   zoom?: number;
   /** Angle appliqué avant l'envoi, en degrés ; absent sur une photo envoyée telle quelle. */
   straightened?: number;
+  /** Absent sur les photos de l'ancien outil de collecte : prises pour l'étude. */
+  source?: Source;
+  /** Modèle du téléphone et navigateur, quand on les connaît. */
+  device?: string;
+  browser?: string;
+  /** Scan d'un utilisateur : son verdict, ce que l'appareil proposait et en combien de temps. */
+  verdict?: Verdict;
+  reading?: { cardId: number | null; setCode: string | null; language: string | null };
+  readMs?: number;
 }
 
 export interface SampleOutcome {
@@ -42,6 +59,8 @@ export interface SampleOutcome {
   matchMs: number;
   capture?: Capture;
   zoom?: number;
+  source?: Source;
+  device?: string;
 }
 
 export interface BenchMetrics {
@@ -86,6 +105,8 @@ export function outcomeOf(label: CorpusLabel, result: ScanResult): SampleOutcome
     matchMs: Math.round(result.matchMs),
     ...(label.capture ? { capture: label.capture } : {}),
     ...(label.zoom ? { zoom: label.zoom } : {}),
+    ...(label.source ? { source: label.source } : {}),
+    ...(label.device ? { device: label.device } : {}),
   };
 }
 
@@ -139,6 +160,48 @@ export function metricsByZoom(outcomes: SampleOutcome[]): Record<string, BenchMe
   return Object.fromEntries(
     zooms.map((zoom) => [zoom ? `${zoom}x` : "unknown", computeMetrics(outcomes.filter((o) => o.zoom === zoom))]),
   );
+}
+
+/** Les mêmes taux par valeur d'un champ, `unknown` sans valeur. Pure. */
+export function metricsBy(outcomes: SampleOutcome[], field: "source" | "device"): Record<string, BenchMetrics> {
+  const values = [...new Set(outcomes.map((outcome) => outcome[field] ?? "unknown"))].sort();
+  return Object.fromEntries(
+    values.map((value) => [value, computeMetrics(outcomes.filter((outcome) => (outcome[field] ?? "unknown") === value))]),
+  );
+}
+
+/**
+ * Une photo donnée en représente plusieurs : l'application envoie une correction
+ * sur deux et une validation sur trois. Sans ce poids, les erreurs de lecture
+ * pèseraient trop dans les taux relevés sur les téléphones.
+ */
+const WEIGHTS: Record<Verdict, number> = { corrected: 2, validated: 3 };
+
+export interface DeviceReadings {
+  samples: number;
+  /** Part des lectures où la carte, la langue ou l'extension proposée était la bonne. */
+  card: number;
+  language: number;
+  set: number;
+  readMsMean: number;
+  readMsMax: number;
+}
+
+/** Ce que les téléphones des utilisateurs ont lu, comparé à leur réponse. Pure. */
+export function deviceReadings(labels: CorpusLabel[]): DeviceReadings {
+  const given = labels.flatMap(({ verdict, reading, ...label }) => (verdict && reading ? [{ ...label, reading, verdict }] : []));
+  const total = given.reduce((sum, { verdict }) => sum + WEIGHTS[verdict], 0);
+  const share = (right: (label: (typeof given)[number]) => boolean): number =>
+    rate(given.filter(right).reduce((sum, { verdict }) => sum + WEIGHTS[verdict], 0), total);
+  const times = given.flatMap(({ readMs }) => (readMs === undefined ? [] : [readMs]));
+  return {
+    samples: given.length,
+    card: share((label) => label.reading.cardId === label.cardId),
+    language: share((label) => label.reading.language !== null && label.reading.language === label.language),
+    set: share((label) => label.reading.setCode !== null && label.reading.setCode === label.setCode),
+    readMsMean: mean(times),
+    readMsMax: Math.max(0, ...times),
+  };
 }
 
 /** Les taux qui ne doivent pas baisser d'un essai à l'autre. */

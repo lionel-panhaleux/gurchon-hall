@@ -33,10 +33,13 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | 2 des 11 premières photos de la rafale accélérée floues, plusieurs autres molles : la netteté se jugeait sur l'image réduite à 320 px. Elle se mesure désormais sur le texte en pleine résolution, et la photo attend qu'elle se pose. Effet à vérifier sur téléphone. |
 | 2026-12-30 | La page de collecte redresse la photo avant l'envoi (carte couchée ou penchée d'au moins 1,5°), sans recadrer, et garde l'angle appliqué avec la photo (`straightened`). La photo redressée est réencodée et l'original n'est pas envoyé, sauf si la case est décochée. |
 | 2026-12-31 | Le scan sort en bêta dans l'application sans attendre une version majeure, avec une liste « Lectures à valider » au lieu d'un formulaire par scan : Lot 22 ([décisions](../22-scan-beta/decisions.md)), qui remplace les première et troisième lignes de ce tableau. L'étude continue ici. |
+| 2026-12-31 | Le jeu d'étude passe d'`ocr-staging` à Gurchon Hall (`#/etude`), et une partie des scans des utilisateurs le rejoint, étiquetée par leur réponse : Lot 22, D5 à D12. La deuxième ligne (« aucune photo envoyée ») et celle du 2026-12-30 sur le scan « entièrement local » ne valent plus que pour la lecture. |
 
 ## Retrait de l'outil de collecte
 
-Préalable : un dernier `npm run corpus:pull`, vérifié (autant de fichiers dans
+Préalable : la reprise des photos dans Gurchon Hall
+([`deploiement.md`](../../reference/deploiement.md), « Reprendre les photos »), puis un
+dernier `npm run collector:pull`, vérifié (autant de fichiers dans
 `corpus/photos/` que le banc `all` compte d'entrées, et un banc qui tourne sur
 `corpus/all`), et une copie de `corpus/` en lieu sûr. La suppression des données
 du serveur est définitive.
@@ -44,7 +47,7 @@ du serveur est définitive.
 Dans le dépôt :
 
 - `card-scan/collector/` et `card-scan/tests/collector-*` ;
-- les scripts npm `collector` et `corpus:pull`, et `"collector"` dans
+- les scripts npm `collector`, `collector:accounts` et `collector:pull`, et `"collector"` dans
   `include` de `card-scan/tsconfig.json` ;
 - la section « Collecter les photos » et la ligne `collector/` du README, les
   passages correspondants des skills `etude-ocr` et `card-scan` et de l'agent ;

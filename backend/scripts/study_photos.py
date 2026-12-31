@@ -15,6 +15,10 @@ L'auteur d'une photo devient le compte de même adresse. `--author martin=<adres
 rattache un ancien nom à une adresse. Une photo dont l'auteur n'a pas de compte
 est importée sans auteur : seuls les administrateurs la voient.
 
+Une extension que le catalogue ignore (l'outil de collecte ajoutait des promos de
+Black Chantry, aux codes `BC…`) n'empêche pas la reprise : la photo entre
+sans extension, et son code d'origine s'ajoute à la note.
+
 **`purge`** supprime les photos reçues avant une date, à la fin de l'étude. Sans
 `--yes`, elle les compte et ne supprime rien.
 
@@ -46,6 +50,7 @@ from app.models import (  # noqa: E402
     UserAccount,
 )
 from app.models.enums import CaptureMode  # noqa: E402
+from app.models.study import STUDY_NOTE_MAX_LENGTH  # noqa: E402
 from app.schemas.account import normalize_email  # noqa: E402
 from app.schemas.study import StudyCondition  # noqa: E402
 from app.services import study, study_storage  # noqa: E402
@@ -76,8 +81,9 @@ def _row(db: Session, record: dict, authors: dict[str, str]) -> StudyPhoto:
         raise ValueError(f"carte {record['cardId']} absente du catalogue")
     set_code = record.get("setCode")
     card_set_id = db.scalar(select(CardSet.id).where(CardSet.abbrev == set_code))
+    note = record.get("note", "")
     if set_code is not None and card_set_id is None:
-        raise ValueError(f"extension {set_code} absente du catalogue")
+        note = f"Extension {set_code}. {note}".strip()[:STUDY_NOTE_MAX_LENGTH]
     language = record.get("language")
     capture = record.get("capture")
     uploaded = datetime.fromisoformat(record["uploadedAt"])
@@ -90,7 +96,7 @@ def _row(db: Session, record: dict, authors: dict[str, str]) -> StudyPhoto:
         card_set_id=card_set_id,
         language_code=language.upper() if language else None,
         conditions=[StudyCondition(code) for code in record.get("conditions", [])],
-        note=record.get("note", ""),
+        note=note,
         capture=CaptureMode(capture) if capture else None,
         zoom=record.get("zoom"),
         straightened=record.get("straightened"),
@@ -119,6 +125,8 @@ def import_photos(db: Session, folder: Path, authors: dict[str, str]) -> Counter
         counts["importées"] += 1
         if row.user_id is None:
             counts["sans compte"] += 1
+        if record.get("setCode") and row.card_set_id is None:
+            counts["extension inconnue"] += 1
     return counts
 
 
@@ -128,7 +136,13 @@ def cmd_import(args: argparse.Namespace) -> int:
         return 1
     with SessionLocal() as db:
         counts = import_photos(db, args.folder, _authors(args.author))
-    for name in ("importées", "déjà là", "sans compte", "refusées"):
+    for name in (
+        "importées",
+        "déjà là",
+        "sans compte",
+        "extension inconnue",
+        "refusées",
+    ):
         print(f"{name} : {counts[name]}")
     return 1 if counts["refusées"] else 0
 

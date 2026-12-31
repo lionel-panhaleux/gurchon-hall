@@ -27,8 +27,20 @@ La mention **À vérifier** signale une extension ou une langue dont la lecture 
 
 ## Ce que deviennent les photos
 
-Les photos restent sur l'appareil qui les a prises. Elles ne sont ni envoyées au serveur ni visibles depuis vos autres appareils.
+La lecture se fait sur l'appareil, et les cartes à valider ne se voient pas depuis vos autres appareils.
 
-Une photo est supprimée dès que la carte est validée ou corrigée. Sinon, elle l'est après 7 jours, à la première ouverture de l'application qui suit. Une carte reconnue reste alors à valider, sans sa photo ; une carte non reconnue quitte la liste.
+Une photo est supprimée de l'appareil dès que la carte est validée ou corrigée. Sinon, elle l'est après 7 jours, à la première ouverture de l'application qui suit. Une carte reconnue reste alors à valider, sans sa photo ; une carte non reconnue quitte la liste.
 
 Se déconnecter supprime aussi les scans en attente.
+
+## Aider à améliorer la lecture
+
+Ce réglage, en haut de **Lectures à valider**, est activé d'office. Il envoie au serveur une partie des photos que vous validez ou corrigez, tirée au sort : environ une correction sur deux et une validation sur trois. Elles servent à mesurer et à améliorer la lecture. Un scan que vous supprimez n'est jamais envoyé.
+
+- **Ce qui part** : la photo, la carte, la langue et l'extension que vous avez retenues, ce que l'appareil avait lu et en combien de temps, le zoom, le modèle de l'appareil et le navigateur.
+- **Ce qui n'est pas enregistré** : votre compte et la position de la prise de vue. La date est ramenée au jour.
+- **Durée** : jusqu'à la fin de l'étude. Une photo partie sans votre compte ne peut plus être retrouvée, donc plus être retirée à votre demande.
+
+Quand la carte, la langue et l'extension étaient toutes à corriger, l'application peut demander si l'on peut vous recontacter. Si vous acceptez, votre nom d'utilisateur et votre adresse e-mail sont joints à cette photo, et à elle seule.
+
+Pour ne rien envoyer, coupez le réglage. Les photos qui attendaient de partir sont alors effacées de l'appareil. Il se règle sur chaque appareil. Ne photographiez que la carte : tout ce qui entre dans le cadre part avec elle.

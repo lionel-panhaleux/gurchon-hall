@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { catalogFromKrcg } from "../bench/krcg.ts";
-import { computeMetrics, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "../bench/metrics.ts";
-import type { SampleOutcome } from "../bench/metrics.ts";
+import { computeMetrics, deviceReadings, metricsBy, metricsByCapture, metricsByZoom, outcomeOf, regressions } from "../bench/metrics.ts";
+import type { CorpusLabel, SampleOutcome } from "../bench/metrics.ts";
 import { buildCardIndex } from "../src/match/cardMatcher.ts";
 import { interpretLines } from "../src/scan.ts";
 import { card, ocrConditionnement } from "./fixtures/sample.ts";
@@ -130,5 +130,28 @@ describe("metricsByZoom", () => {
     const groups = metricsByZoom([outcome({}), outcome({ zoom: 2 }), outcome({ zoom: 1, cardRank: null })]);
     expect(Object.keys(groups)).toEqual(["1x", "2x", "unknown"]);
     expect(groups["1x"]?.cardTop1).toBe(0);
+  });
+});
+
+describe("les photos données par les utilisateurs", () => {
+  it("sépare les taux par provenance et par appareil", () => {
+    const outcomes = [outcome({ source: "user-submitted", device: "Pixel 8", cardRank: null }), outcome({ source: "study" }), outcome({})];
+    const bySource = metricsBy(outcomes, "source");
+    expect(Object.keys(bySource)).toEqual(["study", "unknown", "user-submitted"]);
+    expect(bySource["user-submitted"]).toMatchObject({ samples: 1, cardTop1: 0 });
+    expect(Object.keys(metricsBy(outcomes, "device"))).toEqual(["Pixel 8", "unknown"]);
+  });
+
+  it("pèse les lectures des téléphones selon la part envoyée", () => {
+    const answer = { file: "a.jpg", cardId: 1, setCode: "NB", language: "fr" };
+    const same = { cardId: 1, setCode: "NB", language: "fr" };
+    const labels: CorpusLabel[] = [
+      { ...answer, verdict: "validated", reading: same, readMs: 2000 },
+      { ...answer, verdict: "corrected", reading: { cardId: null, setCode: null, language: null }, readMs: 4000 },
+      // Une photo de l'étude n'a pas de lecture.
+      { ...answer, source: "study" },
+    ];
+    expect(deviceReadings(labels)).toEqual({ samples: 2, card: 0.6, language: 0.6, set: 0.6, readMsMean: 3000, readMsMax: 4000 });
+    expect(deviceReadings([])).toMatchObject({ samples: 0, card: 0, readMsMax: 0 });
   });
 });

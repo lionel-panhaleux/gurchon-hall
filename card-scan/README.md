@@ -114,7 +114,43 @@ await scanCard(toBmp(photoImage(image)), engine, scanner.index, flat ? { card: t
    lecture, sinon celle du titre traduit reconnu, sinon elle se devine d'après
    les mots courts. Sans indice net, elle reste nulle.
 
+## Le jeu d'étude dans Gurchon Hall
+
+Depuis le Lot 22, le jeu d'étude vit dans l'application
+([décisions](../docs/lots/22-scan-beta/decisions.md), D5 à D12). Il a deux sources :
+
+- `study` : les photos que les testeurs prennent et étiquettent sur l'écran
+  « Étude du scan » (`#/etude`) ;
+- `user-submitted` : une correction sur deux et une validation sur trois, parmi les
+  scans des utilisateurs qui n'ont pas coupé le partage. Leur étiquette est la réponse
+  de l'utilisateur, sans relecture.
+
+Les deux comptent dans tous les bancs. Le banc `users` ne garde que les secondes.
+
+```sh
+npm run corpus:pull                  # --url, --out et --account au besoin
+npm run bench -- --corpus corpus/all-fr --out reports/<date>-all-fr.json
+```
+
+`corpus:pull` demande un compte administrateur de Gurchon Hall, puis son mot de passe
+sans l'afficher. Les photos vont dans `corpus/photos/`, une seule fois chacune, et
+chaque banc a son `corpus/<banc>/labels.json`. Rien n'est supprimé en local.
+
+Le rapport du banc donne ses taux par provenance (`bySource`) et par appareil
+(`byDevice`), en plus de `byCapture` et `byZoom`. **Pour comparer un essai à une mesure
+antérieure, lire `bySource.study`** : les corrections sont plus souvent envoyées que les
+validations, donc un banc qui reçoit des photos d'utilisateurs devient plus difficile
+sans que la lecture ait changé.
+
+`onDevice` résume ce que les téléphones ont lu en vrai : part des lectures justes pour
+la carte, la langue et l'extension, et durée. Une correction y pèse 2 et une validation
+3, pour compenser le tirage.
+
 ## Collecter les photos (outil temporaire)
+
+> En cours de remplacement par l'écran « Étude du scan ». L'outil reste en ligne
+> jusqu'à la reprise de ses photos, décrite dans
+> [`deploiement.md`](../docs/reference/deploiement.md).
 
 `collector/` est une petite page web pour téléphone : on photographie une carte,
 on dit laquelle c'est (extension, langue, conditions de prise de vue) et la photo
@@ -155,8 +191,7 @@ Rien n'est recadré, l'aperçu montre ce qui partira, et décocher « Straighten
 envoie la photo telle qu'elle a été prise. L'angle appliqué est gardé avec la
 photo (`straightened` dans `labels.json`, en degrés, sens horaire).
 
-Cet envoi ne concerne que le jeu d'étude. La reconnaissance, elle, reste sur
-l'appareil.
+La reconnaissance, elle, reste sur l'appareil.
 
 Une photo se prend et s'étiquette une fois ; les bancs s'en déduisent, selon les
 règles de `collector/benches.ts` :
@@ -173,12 +208,12 @@ règles de `collector/benches.ts` :
 La cible est un objectif, pas une limite. La progression s'affiche aussi sur la
 page de connexion, sans compte : des effectifs, jamais une photo ni un nom.
 
-Rapatrier le jeu d'étude, depuis `card-scan/`. La commande se connecte avec le
+Rapatrier ses photos, depuis `card-scan/`. La commande se connecte avec le
 premier compte `admin` de `ops/secrets/card_scan/accounts.txt` (`--accounts` pour
 un autre fichier) :
 
 ```powershell
-npm run corpus:pull                                  # --url et --out au besoin
+npm run collector:pull                               # --url et --out au besoin
 npm run bench -- --corpus corpus/all-fr --out reports/<date>-all-fr.json
 ```
 
@@ -194,7 +229,7 @@ modèle de `ops/secrets/card_scan/accounts.txt.example`), plus `COLLECTOR_SECURE
 valeur par défaut : `COLLECTOR_PORT` (8541), `COLLECTOR_HOST` (127.0.0.1) et
 `COLLECTOR_MAX_TOTAL_BYTES` (5 Gio d'images).
 
-L'API sert la page et `corpus:pull`. `PUT /api/photos/<id>` reçoit le JPEG en
+L'API sert la page et `collector:pull`. `PUT /api/photos/<id>` reçoit le JPEG en
 corps et l'étiquette dans l'en-tête `X-Card-Label`, du JSON passé par
 `encodeURIComponent` : un en-tête n'accepte pas les accents, et une adresse
 finirait dans les journaux de nginx. L'identifiant est un UUID choisi par le
@@ -210,7 +245,7 @@ seule l'orientation reste.
 | `src/engines/` | adaptateurs de moteurs d'OCR | oui |
 | `src/locate/` | place de la carte dans la photo (rectangle, quart de tour, inclinaison, quatre coins), remise à plat et image de la carte à lire | oui |
 | `src/symbols/` | reconnaissance du symbole d'extension sur la carte à plat ; les modèles, tirés de scans, restent hors du dépôt | oui, une fois les modèles allégés et leurs droits vérifiés |
-| `bench/` | conversion du catalogue krcg, banc, métriques | non |
+| `bench/` | conversion du catalogue krcg, rapatriement, banc, métriques | non |
 | `collector/` | outil temporaire de collecte des photos ; rien d'autre n'en dépend | non |
 | `tests/` | vitest, sur un échantillon réel de krcg et des lectures réelles de Tesseract | non |
 
@@ -227,7 +262,8 @@ Un dossier hors du dépôt, une photo par carte et un `labels.json` :
 
 `cardId` est l'identifiant VEKN de la carte, `setCode` le code krcg de
 l'extension et `language` le code de langue ; les deux derniers peuvent être
-nuls. Le banc rend `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead`,
+nuls. Une photo rapatriée porte aussi `source`, `device`, `browser` et, pour un scan
+d'utilisateur, `verdict`, `reading` et `readMs`. Le banc rend `cardTop1`, `cardTop3`, `setTop1`, `copyrightRead`,
 `languageCorrect`, les temps de lecture (`ocrMs…`) et ceux du rapprochement
 (`matchMs…`). Avec `--baseline`, il échoue si un taux
 baisse. Le banc lit la carte découpée (`--photo-only` pour la photo seule), en

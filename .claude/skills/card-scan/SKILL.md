@@ -46,7 +46,8 @@ commandes depuis `card-scan/`. Sa CI est un job de `ci.yml`, doublé par
 - `npm run bench -- --corpus <dossier> [--symbols symbols.json] [--baseline <rapport>]` :
   skill `etude-ocr`.
 - `npm run collector` : lance la collecte en local (variables dans le README).
-- `npm run corpus:pull` : rapatrie le jeu d'étude (skill `etude-ocr`).
+- `npm run corpus:pull` : rapatrie le jeu d'étude depuis Gurchon Hall (skill
+  `etude-ocr`) ; `npm run collector:pull`, depuis l'ancien outil.
 
 ## Itérer
 

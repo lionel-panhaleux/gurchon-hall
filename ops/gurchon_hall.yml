@@ -23,6 +23,7 @@
     backend_work_dir: "/home/{{ username }}/projects/{{ backend_domain }}/backend"
     database_path: "{{ backend_work_dir }}/vtes.db"
     backup_dir: "/home/{{ username }}/backups/gurchon-hall{{ env_suffix }}"
+    study_photo_dir: "/home/{{ username }}/data/gurchon-study{{ env_suffix }}"
 
   pre_tasks:
     - name: Vérifier l'environnement demandé
@@ -54,6 +55,15 @@
     - name: Préparer le dossier des sauvegardes
       ansible.builtin.file:
         path: "{{ backup_dir }}"
+        state: directory
+        owner: "{{ username }}"
+        mode: "0700"
+      tags: [backend, deploy]
+
+    # Hors du clone, que le rôle remet à zéro, et hors des sauvegardes de la base.
+    - name: Préparer le dossier des photos de l'étude du scan
+      ansible.builtin.file:
+        path: "{{ study_photo_dir }}"
         state: directory
         owner: "{{ username }}"
         mode: "0700"
@@ -108,6 +118,7 @@
         FORWARDED_ALLOW_IPS: "127.0.0.1"
         UVICORN_ACCESS_LOG: "false"
         LOG_LEVEL: "{{ gurchon_log_level }}"
+        STUDY_PHOTO_DIR: "{{ study_photo_dir }}"
 
     - role: backend_website
       tags: [backend]

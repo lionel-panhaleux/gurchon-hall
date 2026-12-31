@@ -148,6 +148,8 @@ export interface Api {
    * l'échantillon (comptes, recherches).
    */
   importVdbCatalog(): Promise<void>;
+  /** Change le rôle du compte de test, comme `manage_accounts.py set-role` sur le serveur. */
+  setRole(role: "user" | "tester" | "admin"): Promise<void>;
 }
 
 /**
@@ -289,6 +291,7 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
           // silencieusement muette (pas de cookie posé, 401 ensuite).
           SESSION_COOKIE_SECURE: "false",
           VDB_STUB_DIR: vdbStubDir,
+          STUDY_PHOTO_DIR: `${dbFile}.study-photos`,
           // Journaux de l'API (Lot 12, A5) au même niveau qu'uvicorn
           // (`--log-level warning`) : sans quoi une ligne par requête remplirait
           // les 4000 caractères gardés pour expliquer un échec.
@@ -364,6 +367,13 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
             rmSync(dir, { recursive: true, force: true });
           }
         },
+        async setRole(role) {
+          await execFileAsync(
+            python,
+            [path.join("scripts", "manage_accounts.py"), "set-role", "--email", TEST_ACCOUNT.email, "--role", role],
+            { cwd: BACKEND_DIR, env: { ...process.env, DATABASE_URL: sqliteUrl(dbFile), PYTHONIOENCODING: "utf-8" } },
+          );
+        },
         async holdWriteLock() {
           const holder = spawn(python, ["-c", LOCK_HOLDER, dbFile], {
             stdio: ["pipe", "pipe", "inherit"],
@@ -393,6 +403,7 @@ export const test = base.extend<{ api: Api }, { templateDb: string }>({
       await killTree(server);
       for (const suffix of ["", "-journal", "-wal", "-shm"]) rmSync(dbFile + suffix, { force: true });
       rmSync(vdbStubDir, { recursive: true, force: true });
+      rmSync(`${dbFile}.study-photos`, { recursive: true, force: true });
       if (testInfo.status !== testInfo.expectedStatus && log.trim()) {
         await testInfo.attach("back-log", { body: log, contentType: "text/plain" });
       }

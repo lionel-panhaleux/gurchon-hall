@@ -73,7 +73,7 @@ EXCLUDED_TABLES = {
     # (`docs/lots/19-aide-utilisateur/decisions.md`, D6).
     "tutorial_progress",
     # Lot 22 : les photos données à l'étude du scan. Un testeur les gère sur
-    # l'écran d'étude (`docs/lots/22-scan-beta/decisions.md`, D9).
+    # l'écran d'étude (`docs/lots/22-scan-beta/decisions.md`, P17).
     "study_photo",
 }
 # Tables privées sans `user_id`, lues à travers leur deck (ou leur lien, Lot 13).

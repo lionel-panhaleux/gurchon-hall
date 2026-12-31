@@ -623,6 +623,55 @@ isolé par la bissection : le refaire après la remontée. La compression nginx
 des fichiers du front vient du rôle et non du code : un retour arrière lancé
 depuis le dépôt à jour la garde.
 
+## Photos de l'étude du scan
+
+Depuis le Lot 22, l'API garde les photos de l'étude dans
+`~/data/gurchon-study` (`gurchon-study-staging` sur le staging), créé par le playbook et
+passé par `STUDY_PHOTO_DIR`. Le dossier est hors du clone et **hors des sauvegardes** :
+`npm run corpus:pull`, depuis `card-scan/`, en fait la copie sur le poste. Place totale :
+5 Gio par défaut (`STUDY_PHOTO_MAX_BYTES`), en plus des 5 Gio que l'outil de collecte
+peut prendre tant qu'il existe. Vérifier `df -h` avant la mise en service.
+
+Les commandes suivantes se lancent sur le VPS, depuis le dossier `backend/` déployé, avec
+la variable du service :
+
+```bash
+export STUDY_PHOTO_DIR=~/data/gurchon-study
+.venv/bin/python scripts/manage_accounts.py set-role --email <adresse> --role tester
+```
+
+### Reprendre les photos
+
+1. Chaque personne d'`ocr-staging` crée son compte sur Gurchon Hall ; lui donner le rôle
+   `tester`.
+2. Importer, un `--author` par ancien nom. L'adresse ne s'écrit que dans la commande.
+
+   ```bash
+   .venv/bin/python scripts/study_photos.py import ~/data/ocr-staging \
+       --author <ancien nom>=<adresse>
+   ```
+
+   Rien n'est modifié dans le dossier d'origine, et relancer la commande n'ajoute que ce
+   qui manque : la refaire une dernière fois après l'arrêt du service de collecte. Elle
+   compte les photos importées, sans compte, sans extension connue et refusées, avec le
+   motif de chaque refus.
+3. Comparer les effectifs des bancs dans `#/etude` à ceux d'`ocr-staging`.
+4. Rapatrier (`npm run corpus:pull`), puis retirer l'outil (« Détruire l'outil »).
+
+### Fin de l'étude
+
+`purge` compte d'abord, et ne supprime qu'avec `--yes` :
+
+```bash
+.venv/bin/python scripts/study_photos.py purge --before <AAAA-MM-JJ> [--source user-submitted]
+```
+
+### Retour arrière
+
+La descente de R24 (`a7d3f05b9c28`) est refusée dès qu'une photo d'étude ou un compte
+`tester` existe. Une photo en attente sur un appareil est alors écartée par l'ancienne
+API (404), sans toucher à la file `/sync`.
+
 ## Outil de collecte de photos (card-scan)
 
 Outil temporaire, à détruire une fois l'OCR publié (voir « Détruire l'outil »).
@@ -697,7 +746,7 @@ journalctl -u card-scan-collector -f
 journalctl -u card-scan-collector --since today
 ```
 
-Les photos se rapatrient depuis le poste par `npm run corpus:pull`, dans
+Les photos se rapatrient depuis le poste par `npm run collector:pull`, dans
 `card-scan/`. Cette copie tient lieu de sauvegarde : il n'y en a pas d'autre,
 et `fetch_backups.sh` ne les prend pas. La lancer après chaque collecte.
 
@@ -707,7 +756,8 @@ et `fetch_backups.sh` ne les prend pas. La lancer après chaque collecte.
 main, dans cet ordre : aucun playbook ne détruit quoi que ce soit, et la
 suppression des photos est définitive.
 
-1. **Dernier rapatriement.** `npm run corpus:pull` depuis `card-scan/`, puis
+1. **Dernier rapatriement**, une fois les photos reprises dans Gurchon Hall (« Reprendre
+   les photos »). `npm run collector:pull` depuis `card-scan/`, puis
    comparer le nombre de photos reçues sur le poste à celui du serveur. Ne pas
    continuer si les deux diffèrent. Sur le VPS :
 

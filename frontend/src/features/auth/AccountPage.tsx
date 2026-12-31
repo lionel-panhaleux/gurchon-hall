@@ -13,6 +13,7 @@ import { syncRowMeta, unsyncedExportWarning, versionsLine } from "./accountModel
 import { AccountSessions } from "./AccountSessions";
 import { ChangePasswordSheet } from "./ChangePasswordSheet";
 import { LogoutControl } from "./LogoutControl";
+import { useRoleRefresh } from "./useRoleRefresh";
 import "../sync/releaseNotes.css";
 import { InlineEditorHold } from "../games/InlineEditorHold";
 import { AccountReports } from "../report/AccountReports";
@@ -42,6 +43,7 @@ export function AccountPage() {
   const isDesktop = useIsDesktop();
   const query = useCallback(() => readLocalAccount(db), [db]);
   const account = useLiveQuery(query);
+  useRoleRefresh();
 
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);

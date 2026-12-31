@@ -9,6 +9,7 @@ import {
   type StockLine,
 } from "./support/app";
 import { expect, test } from "./support/backend";
+import { expectNoHorizontalOverflow } from "./support/overflow";
 import { DRAWN, drawnPhoto, fakeCamera, showCard } from "./support/scan";
 
 /**
@@ -21,7 +22,7 @@ import { DRAWN, drawnPhoto, fakeCamera, showCard } from "./support/scan";
 /** Le premier chargement compile le moteur : plus long qu'une attente ordinaire. */
 const READING = { timeout: 60_000 };
 
-test("photos lues, l'une confirmée, l'autre corrigée hors ligne : la collection reçoit les deux, les photos disparaissent", async ({
+test("photos lues, l'une validée, l'autre corrigée hors ligne : la collection reçoit les deux, les photos disparaissent", async ({
   page,
   context,
   api,
@@ -90,4 +91,45 @@ test("en rafale : chaque carte posée se photographie seule, une seule fois, et 
   await expect(page.getByTestId("scan-camera")).toHaveCount(0);
   const names = page.getByTestId("scan-name");
   await expect(names).toHaveText([CARDS.operation419, CARDS.aura], READING);
+});
+
+test("un scan validé rejoint l'étude sans le compte, un administrateur l'y voit ; réglage coupé, rien ne part", async ({ page, api }) => {
+  // Le tirage est aléatoire : ici, chaque photo est tirée.
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
+  await openApp(page);
+  await expectCatalogDownloaded(page);
+  await goToStock(page);
+  await page.getByTestId("scans-link").click();
+  await expect(page.getByTestId("scan-sharing")).toBeChecked();
+
+  const items = page.getByTestId("scan-item");
+  const sent = page.waitForResponse((response) => response.url().includes("/etude/contributions/") && response.request().method() === "PUT");
+  await page.getByTestId("scan-import").setInputFiles(await drawnPhoto(page, DRAWN.operation));
+  await expect(items).toHaveAttribute("data-status", "read", READING);
+  await items.getByTestId("scan-confirm").click();
+  expect((await sent).status()).toBe(204);
+
+  await page.getByTestId("scan-sharing").setChecked(false, { force: true });
+  await page.getByTestId("scan-import").setInputFiles(await drawnPhoto(page, DRAWN.aura));
+  await expect(items).toHaveAttribute("data-status", "read", READING);
+  await items.getByTestId("scan-confirm").click();
+  await expect(page.getByTestId("scans-empty")).toBeVisible();
+  await expectSynced(page);
+
+  await api.setRole("admin");
+  await page.goto("/#/etude");
+  await page.reload();
+  const photos = page.getByTestId("study-photo");
+  await expect(photos).toHaveCount(1);
+  await expect(photos).toHaveAttribute("data-source", "user-submitted");
+  await expect(photos).toContainText(CARDS.operation419);
+  await expect(photos.getByTestId("study-person")).toHaveCount(0);
+  const image = photos.locator("img");
+  await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expectNoHorizontalOverflow(page, `étude du scan, ${width} px`);
+  }
 });

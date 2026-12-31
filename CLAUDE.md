@@ -21,7 +21,9 @@ vers la v3 (V21 et V22 de [`docs/roadmap-v2.md`](docs/roadmap-v2.md)) : reste
 [`docs/roadmap-v3.md`](docs/roadmap-v3.md)). Le modèle compte
 37 tables et vingt-trois révisions Alembic, toutes appliquées en production (la
 dernière, R23 `e5c9a1f37b24`, porte la progression des tutoriels) ; le contrat,
-86 opérations sur 54 chemins.
+86 opérations sur 54 chemins. Le Lot 22, en cours, ajoute sur sa branche la table
+`study_photo` et le rôle `tester` (R24 `a7d3f05b9c28`, 38 tables) et huit opérations
+sous `/etude` (94 sur 60 chemins).
 
 Où lire le reste : [`docs/README.md`](docs/README.md) indexe toute la
 documentation ; [`docs/CHANGELOG.md`](docs/CHANGELOG.md) dit ce que contient
@@ -50,7 +52,10 @@ un dossier de réponses de VDB tirées des fixtures ; avec `VDB_STUB_DIR` point�
 le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 `uv run python scripts/sync_report.py <base> [--since AAAA-MM-JJ] [--until …] [--user N] [--json]`
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
-lecture seule, sur le VPS ou sur une copie).
+lecture seule, sur le VPS ou sur une copie),
+`uv run python scripts/study_photos.py <import|purge>` (Lot 22 : reprise des photos
+d'`ocr-staging`, suppression à la fin de l'étude ; les images vont dans
+`STUDY_PHOTO_DIR`, `backend/study-photos/` par défaut).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
 types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3636 tests sur 224 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
@@ -141,7 +146,8 @@ depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.
 le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
 la checklist d'assemblage d'un deck
 (`#/decks/<clé>/checklist`, depuis le Lot 17), les cartes scannées à valider
-(`#/collection?rangement=a-valider`, bêta du Lot 22, pas encore en production) (`frontend/src/features/`, routeur
+(`#/collection?rangement=a-valider`, bêta du Lot 22, pas encore en production) et
+l'étude du scan (`#/etude`, rôles `tester` et `admin`, même lot) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
 sessions, export, accès à Synchronisation, versions, et « Listes partagées » depuis
@@ -446,6 +452,8 @@ convention du §10 ou un piège à connaître avant de coder, comme ceux-ci :
   tutoriel ou un `tutorial.record` existe, « Masquer » et « Plus tard » compris.
   En production, R23 est passée le 2026-12-30 et la descente n'est plus possible :
   deux `tutorial.record` y existent depuis ce jour-là.
+  Celui de `a7d3f05b9c28` (R24, Lot 22) refuse dès qu'une photo d'étude ou un compte
+  `tester` existe.
 
 ---
 

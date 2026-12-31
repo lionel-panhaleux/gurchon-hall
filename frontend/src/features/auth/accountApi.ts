@@ -88,6 +88,14 @@ export function changePassword(
 
 export type UserRead = components["schemas"]["UserRead"];
 
+/** `GET /moi` : le compte tel que le serveur le connaît maintenant. */
+export function readAccount(client: ApiClient): Promise<ApiOutcome<UserRead>> {
+  return attempt(async () => {
+    const { data, error, response } = await client.GET("/moi");
+    return data ? { kind: "ok", value: data } : failureOf(response, error);
+  });
+}
+
 /** `PATCH /moi` : le nom à afficher dans les comptes-rendus (A10) ; `null` l'efface. En ligne seulement. */
 export function updateDisplayName(client: ApiClient, displayName: string | null): Promise<ApiOutcome<UserRead>> {
   return attempt(async () => {

@@ -213,7 +213,9 @@ juste, temps de lecture. Les mesures et décisions sont tenues dans
 `card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`. Le
 Lot 22 ([décisions](lots/22-scan-beta/decisions.md)), ouvert le 2026-12-31, met une
 première version en bêta dans l'application ; il remplace le formulaire par scan décrit
-plus haut par une liste « Lectures à valider ».
+plus haut par une liste « Lectures à valider », et envoie au serveur une partie des
+photos, sauf refus, pour continuer l'étude : « aucune photo ne quitte l'appareil » ne
+vaut plus que pour la lecture.
 
 **Où en est l'étude (2026-12-31).** Sur 180 photos, la bonne carte sort en tête
 169 fois et, parmi elles, la bonne extension 145 fois. La langue est juste 167

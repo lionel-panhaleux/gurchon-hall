@@ -283,9 +283,10 @@ changeant ; les lots suivants donnent des v2.x.
 
 30. **Lot 22 : Scan des cartes en bêta**, *ouvert le 2026-12-31 à la demande de
     l'utilisateur, version attribuée à la mise en service.* Photographier des cartes
-    à la suite, puis confirmer ou corriger chaque lecture dans « Lectures à valider »,
-    dans la Collection. La lecture se fait sur l'appareil, aucune photo n'est
-    envoyée. Décisions, limites et recette dans
+    à la suite, puis valider ou corriger chaque lecture dans « Lectures à valider »,
+    dans la Collection. La lecture se fait sur l'appareil.
+    Une partie des photos, au hasard et sauf refus, sert à l'étude, qui passe
+    d'`ocr-staging` à un écran de Gurchon Hall pour les testeurs. Décisions, limites et recette dans
     [lots/22-scan-beta/decisions.md](lots/22-scan-beta/decisions.md).
 
 ## Décisions de la v2

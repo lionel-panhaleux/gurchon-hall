@@ -27,6 +27,10 @@ Au Lot 19 (v2.6.0, en production depuis le 2026-12-30) : **86 opérations
 sur 54 chemins**, 73 sous session, avec `listTutorialProgress` et
 `recordTutorialProgress` sur deux chemins neufs sous `/moi`.
 
+Au Lot 22 (en cours) : **94 opérations sur 60 chemins**, 81 sous session, avec
+les huit opérations du jeu d'étude du scan sous le préfixe neuf `/etude`
+(section « Étude du scan »).
+
 Colonnes :
 
 - **Accès** : « publique » se lit sans session ni cookie ; « session » rend 401
@@ -196,6 +200,24 @@ Lot 19 : `tutorial.record`, 30 en tout ([sync.md](sync.md), « Lot 19 »).
 
 
 Limite `VDB_RATE_LIMIT`, 20 par minute et par IP par défaut. Premier appel sortant du serveur (`https://vdb.im/api/deck/<id>`).
+
+## Étude du scan
+
+| Méthode | Chemin | `operationId` | Accès | Codes | Depuis |
+| --- | --- | --- | --- | --- | --- |
+| PUT | `/etude/contributions/{photo_id}` | `contributeScan` | session | 204, 401, 403, 409, 422, 429, 507 | Lot 22 |
+| GET | `/etude/photos` | `listStudyPhotos` | `tester` | 200, 401, 403, 422 | Lot 22 |
+| PUT | `/etude/photos/{photo_id}` | `addStudyPhoto` | `tester` | 200, 401, 403, 409, 422, 507 | Lot 22 |
+| PATCH | `/etude/photos/{photo_id}` | `updateStudyPhoto` | `tester` | 200, 401, 403, 404, 422 | Lot 22 |
+| DELETE | `/etude/photos/{photo_id}` | `deleteStudyPhoto` | `tester` | 204, 401, 403, 404, 422 | Lot 22 |
+| GET | `/etude/photos/{photo_id}/image` | `readStudyPhotoImage` | `tester` | 200, 401, 403, 404, 422 | Lot 22 |
+| GET | `/etude/bancs` | `listStudyBenches` | `tester` | 200, 401, 403 | Lot 22 |
+| GET | `/etude/bancs/{name}/etiquettes` | `listStudyBenchLabels` | `admin` | 200, 401, 403, 404, 422 | Lot 22 |
+
+`tester` s'entend « au moins » : un administrateur y a accès. Un testeur ne voit
+que ses photos, 404 pour celle d'un autre ; un administrateur les voit toutes.
+Limite `SCAN_CONTRIBUTION_RATE_LIMIT` sur `contributeScan`, 300 par heure par
+défaut, toutes photos confondues.
 
 ## Partage
 

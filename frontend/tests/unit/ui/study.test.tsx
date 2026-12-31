@@ -1,8 +1,8 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../src/api-client/schema.d.ts";
 import { scansDbOf } from "../../../src/offline/vtes";
-import { renderApp, type AppOptions } from "./harness";
+import { renderApp, type AppOptions, type UiServer } from "./harness";
 
 /** Lot 22 : l'écran « Étude du scan », sur les réponses simulées de `/etude`. */
 
@@ -118,6 +118,19 @@ describe("l'accès", () => {
     act(() => void (window.location.hash = "#/compte"));
     await screen.findByTestId("account-page");
     expect(screen.queryByTestId("account-study-row")).toBeNull();
+  });
+
+  it("un rôle donné depuis la connexion se voit sans se reconnecter, et celui d'un autre compte est ignoré", async () => {
+    const answer = (id: number) => (ui: UiServer) => {
+      ui.account.failures.set("GET /moi", { status: 200, body: { ...account("tester"), id } });
+      ui.study = async (_, url) => (url.pathname === "/etude/bancs" ? BENCHES : { items: [], total: 0 });
+    };
+    const other = await renderApp({ hash: "#/etude", account: account("user"), configure: answer(2) });
+    await waitFor(() => expect(other.ui.requests.some(({ path }) => path === "/moi")).toBe(true));
+    expect(await screen.findByTestId("study-forbidden")).toBeInTheDocument();
+    cleanup();
+    await renderApp({ hash: "#/etude", account: account("user"), configure: answer(1) });
+    expect(await screen.findByTestId("study-benches")).toBeInTheDocument();
   });
 
   it("un testeur y va par son écran Compte", async () => {

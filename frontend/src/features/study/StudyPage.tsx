@@ -4,6 +4,7 @@ import { useApiClient } from "../../app/apiClientContext";
 import { LoadingState } from "../../components/Loading";
 import { plural } from "../../labels";
 import { useLiveQuery } from "../../offline/react";
+import { useRoleRefresh } from "../auth/useRoleRefresh";
 import { addStudyDraft, readLocalAccount, useVtesOffline, type StudyDraft } from "../../offline/vtes";
 import { importPhoto } from "../scan/camera";
 import { ScanCamera } from "../scan/ScanCamera";
@@ -25,6 +26,7 @@ import "./study.css";
 export function StudyPage() {
   const { db } = useVtesOffline();
   const account = useLiveQuery(useCallback(() => readLocalAccount(db), [db]));
+  useRoleRefresh();
   if (account === undefined) return <LoadingState caption="Lecture du compte…" />;
   return (
     <div className="page study-page" data-testid="study-page">

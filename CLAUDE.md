@@ -36,7 +36,7 @@ Commandes réelles : un seul script par plateforme, `scripts/run.ps1 <install|te
 (équivalent `scripts/run.sh`) ; `preview` refait le build puis lance le back et
 `vite preview` (port 4173, service worker compris), avec le CORS et le cookie réglés
 pour un téléphone sur le réseau local, comme `dev`. Back (depuis `backend/`, via uv) : `uv sync --extra dev`,
-`uv run pytest` (4053 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
+`uv run pytest` (4121 tests verts et 2 `xfail` attendus, décrits dans `docs/lots/00-02-socle/decisions.md` et `docs/lots/03-sync/decisions.md`),
 `uv run ruff check .`, `uv run alembic upgrade head`,
 `uv run python scripts/import_catalog.py` (importe ou met à jour le catalogue krcg et
 les exigences de `vteslibmeta.csv` ;
@@ -57,10 +57,10 @@ lecture seule, sur le VPS ou sur une copie),
 d'`ocr-staging`, suppression à la fin de l'étude ; les images vont dans
 `STUDY_PHOTO_DIR`, `backend/study-photos/` par défaut).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3636 tests sur 224 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3671 tests sur 226 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 207 tests sur quatre projets : à 390 × 844, 10 dans
-`chromium` et 107 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`npm run test:e2e` (Playwright, 208 tests sur quatre projets : à 390 × 844, 10 dans
+`chromium` et 108 contre un vrai back sur base éphémère (projet `real-backend`, cf.
 `frontend/tests/e2e-real/`) ; à 1440 × 900, 5 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du

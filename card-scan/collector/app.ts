@@ -35,7 +35,6 @@ const STATIC_FILES: Record<string, [file: string, type: string]> = {
   "/label-form.js": ["label-form.js", "text/javascript; charset=utf-8"],
   "/image.js": ["image.js", "text/javascript; charset=utf-8"],
   "/queue.js": ["queue.js", "text/javascript; charset=utf-8"],
-  "/detect.js": ["detect.js", "text/javascript; charset=utf-8"],
   "/auto-camera.js": ["auto-camera.js", "text/javascript; charset=utf-8"],
   "/straighten.js": ["straighten.js", "text/javascript; charset=utf-8"],
   "/straighten-worker.js": ["straighten-worker.js", "text/javascript; charset=utf-8"],
@@ -306,14 +305,15 @@ async function loadAssets(): Promise<Context["assets"]> {
   return new Map([...(await Promise.all(entries)), ...(await Promise.all(LIBRARY_FILES.map(libraryAsset)))]);
 }
 
-/** La localisation de la librairie, servie à la page : les types retirés, sans copie à tenir. */
+/** La visée et la localisation de la librairie, servies à la page : les types retirés, sans copie à tenir. */
 const LIBRARY_FILES: [path: string, file: string][] = [
-  ["/locate-card.js", "locateCard.ts"],
-  ["/corners.js", "corners.ts"],
+  ["/locate-card.js", "locate/locateCard.ts"],
+  ["/corners.js", "locate/corners.ts"],
+  ["/detect.js", "aim/detect.ts"],
 ];
 
 async function libraryAsset([path, file]: [string, string]) {
-  const source = await readFile(new URL(`../src/locate/${file}`, import.meta.url), "utf8");
+  const source = await readFile(new URL(`../src/${file}`, import.meta.url), "utf8");
   // Les imports entre ces fichiers visent les noms servis.
   const served = stripTypeScriptTypes(source).replaceAll('"./corners.ts"', '"./corners.js"');
   return [path, { body: Buffer.from(served), type: "text/javascript; charset=utf-8" }] as const;

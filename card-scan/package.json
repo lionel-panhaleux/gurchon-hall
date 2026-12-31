@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "catalog": "node bench/catalog-from-krcg.ts",
+    "texts": "node bench/translated-texts.ts",
     "symbols": "node bench/symbols-from-krcg.ts",
     "bench": "node bench/run.ts",
     "collector": "node collector/server.ts",

@@ -1,5 +1,33 @@
 // Détection d'une carte dans le cadre de visée, sur une image en niveaux de gris.
-// Fonctions pures : ni DOM ni caméra, testées par tests/collector-detect.test.ts.
+// Fonctions pures : ni DOM ni caméra, testées par tests/aim-detect.test.ts. La
+// page de collecte les reçoit aussi, sans leurs types.
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** La miniature du cadre : un pavé moyenné par case. */
+export interface CardPrint {
+  columns: number;
+  rows: number;
+  values: Float32Array;
+}
+
+/** Ce qu'une image de la visée donne à juger. */
+export interface AimSample {
+  found: boolean;
+  motion: number;
+  sharpness: number;
+}
+
+/** Ce qui manque avant de déclencher. */
+export type AimWaiting = "frame" | "motion" | "focus" | "hold";
+
+type Pixel = (t: number, u: number) => number;
+type FoundCard = { rotation: number; tilt: number; score: number };
 
 /** Largeur sur hauteur d'une carte (63 × 88 mm). */
 const CARD_RATIO = 63 / 88;
@@ -22,7 +50,7 @@ const SHAKE = 3;
 const SETTLED = 0.85;
 const SHARP_ENOUGH = 0.9;
 
-export function guideRect(width, height) {
+export function guideRect(width: number, height: number): Rect {
   let h = height * FILL;
   let w = h * CARD_RATIO;
   if (w > width * FILL) {
@@ -35,31 +63,31 @@ export function guideRect(width, height) {
 /** En dessous, les lignes trouvées ne disent pas assez sûrement que c'est une carte. */
 const SURE_CARD = 0.6;
 
-export function isSureCard(box) {
-  return Boolean(box) && box.score >= SURE_CARD;
+export function isSureCard(box: FoundCard | null): box is FoundCard {
+  return box !== null && box.score >= SURE_CARD;
 }
 
 /**
  * L'angle, en degrés dans le sens horaire, qui remet debout la carte trouvée par
  * `locateCard` ; 0 pour laisser la photo telle quelle.
  */
-export function straightenAngle(box) {
+export function straightenAngle(box: FoundCard | null): number {
   if (!isSureCard(box)) return 0;
   const angle = box.rotation - box.tilt;
   return angle > 180 ? angle - 360 : angle;
 }
 
 /** Les dimensions qui contiennent toute la photo une fois tournée : rien n'est rogné. */
-export function turnedSize(width, height, angle) {
+export function turnedSize(width: number, height: number, angle: number): { width: number; height: number } {
   const cos = Math.abs(Math.cos((angle * Math.PI) / 180));
   const sin = Math.abs(Math.sin((angle * Math.PI) / 180));
   return { width: Math.round(width * cos + height * sin), height: Math.round(width * sin + height * cos) };
 }
 
-export function toGray(rgba) {
+export function toGray(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
   const gray = new Uint8Array(rgba.length / 4);
   for (let i = 0; i < gray.length; i += 1) {
-    gray[i] = (rgba[i * 4] * 77 + rgba[i * 4 + 1] * 150 + rgba[i * 4 + 2] * 29) >> 8;
+    gray[i] = (rgba[i * 4]! * 77 + rgba[i * 4 + 1]! * 150 + rgba[i * 4 + 2]! * 29) >> 8;
   }
   return gray;
 }
@@ -69,7 +97,7 @@ export function toGray(rgba) {
  * points du côté où le contraste franchit la ligne dans le même sens. `pixel(t, u)`
  * lit l'image le long du côté (t) et en travers (u).
  */
-function sideCoverage(pixel, from, length, position, band) {
+function sideCoverage(pixel: Pixel, from: number, length: number, position: number, band: number): number {
   // Les coins sont arrondis : on les laisse de côté.
   const start = Math.round(from + length * 0.08);
   const end = Math.round(from + length * 0.92);
@@ -94,14 +122,15 @@ function sideCoverage(pixel, from, length, position, band) {
     }
   }
   let best = 0;
-  const counts = [0, 0, 0];
+  const counts: [number, number, number] = [0, 0, 0];
   for (const slope of SLOPES) {
     for (let offset = -band; offset <= band; offset += 1) {
       counts[1] = 0;
       counts[2] = 0;
       for (let t = start; t < end; t += 1) {
         const u = Math.round(position + offset + slope * (t - middle));
-        counts[marks[(t - start) * size + u - first]] += 1;
+        const mark = marks[(t - start) * size + u - first] as 0 | 1 | 2;
+        counts[mark] += 1;
       }
       best = Math.max(best, counts[1], counts[2]);
     }
@@ -110,12 +139,12 @@ function sideCoverage(pixel, from, length, position, band) {
 }
 
 /** La part de chaque côté du cadre (gauche, droite, haut, bas) où un bord se voit. */
-export function sideCoverages(gray, width, height, rect) {
-  const clamp = (value, max) => Math.min(Math.max(value, 0), max - 1);
-  const across = (y, x) => gray[clamp(y, height) * width + clamp(x, width)];
-  const down = (x, y) => gray[clamp(y, height) * width + clamp(x, width)];
+export function sideCoverages(gray: Uint8Array, width: number, height: number, rect: Rect): number[] {
+  const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max - 1);
+  const across: Pixel = (y, x) => gray[clamp(y, height) * width + clamp(x, width)]!;
+  const down: Pixel = (x, y) => gray[clamp(y, height) * width + clamp(x, width)]!;
   const band = Math.round(rect.width * BAND);
-  const sides = [
+  const sides: [Pixel, number, number, number][] = [
     [across, rect.y, rect.height, rect.x],
     [across, rect.y, rect.height, rect.x + rect.width],
     [down, rect.x, rect.width, rect.y],
@@ -124,22 +153,22 @@ export function sideCoverages(gray, width, height, rect) {
   return sides.map(([pixel, from, length, position]) => sideCoverage(pixel, from, length, position, band));
 }
 
-export function looksLikeCard(coverages) {
-  const [weakest, second] = [...coverages].sort((a, b) => a - b);
+export function looksLikeCard(coverages: number[]): boolean {
+  const [weakest = 0, second = 0] = [...coverages].sort((a, b) => a - b);
   return weakest >= WEAKEST && second >= COVERAGE;
 }
 
-export function hasCard(gray, width, height, rect) {
+export function hasCard(gray: Uint8Array, width: number, height: number, rect: Rect): boolean {
   return looksLikeCard(sideCoverages(gray, width, height, rect));
 }
 
 /** L'écart moyen avec l'image précédente, décalée de (dx, dy), un pixel sur deux. */
-function difference(gray, previous, width, rect, dx, dy) {
+function difference(gray: Uint8Array, previous: Uint8Array, width: number, rect: Rect, dx: number, dy: number): number {
   let sum = 0;
   let count = 0;
   for (let y = Math.ceil(rect.y) + SHAKE; y < rect.y + rect.height - SHAKE; y += 2) {
     for (let x = Math.ceil(rect.x) + SHAKE; x < rect.x + rect.width - SHAKE; x += 2) {
-      sum += Math.abs(gray[y * width + x] - previous[(y + dy) * width + x + dx]);
+      sum += Math.abs(gray[y * width + x]! - previous[(y + dy) * width + x + dx]!);
       count += 1;
     }
   }
@@ -150,7 +179,7 @@ function difference(gray, previous, width, rect, dx, dy) {
  * Le mouvement qui reste une fois l'image précédente recalée au mieux : le
  * tremblement de la main ne compte pas, une carte qu'on pose ou qu'on change, si.
  */
-function motionSince(gray, previous, width, rect) {
+function motionSince(gray: Uint8Array, previous: Uint8Array, width: number, rect: Rect): number {
   let least = Infinity;
   for (let dy = -SHAKE; dy <= SHAKE; dy += 1) {
     for (let dx = -SHAKE; dx <= SHAKE; dx += 1) {
@@ -161,13 +190,18 @@ function motionSince(gray, previous, width, rect) {
 }
 
 /** Dans le cadre : le mouvement depuis l'image précédente et la netteté. */
-export function measure(gray, previous, width, rect) {
+export function measure(
+  gray: Uint8Array,
+  previous: Uint8Array | null,
+  width: number,
+  rect: Rect,
+): { motion: number; sharpness: number } {
   let sharpness = 0;
   let count = 0;
   for (let y = Math.ceil(rect.y) + 1; y < rect.y + rect.height - 1; y += 1) {
     for (let x = Math.ceil(rect.x) + 1; x < rect.x + rect.width - 1; x += 1) {
       const i = y * width + x;
-      sharpness += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width]);
+      sharpness += Math.abs(4 * gray[i]! - gray[i - 1]! - gray[i + 1]! - gray[i - width]! - gray[i + width]!);
       count += 1;
     }
   }
@@ -184,42 +218,42 @@ const OTHER_CARD = 18;
  * La netteté d'un morceau de la trame en pleine résolution : réduite à la taille
  * d'analyse, un léger flou ne se voit plus.
  */
-export function sharpnessOf(gray, width) {
+export function sharpnessOf(gray: Uint8Array, width: number): number {
   const height = gray.length / width;
   let sum = 0;
   for (let y = 1; y < height - 1; y += 1) {
     for (let x = 1; x < width - 1; x += 1) {
       const i = y * width + x;
-      sum += Math.abs(4 * gray[i] - gray[i - 1] - gray[i + 1] - gray[i - width] - gray[i + width]);
+      sum += Math.abs(4 * gray[i]! - gray[i - 1]! - gray[i + 1]! - gray[i - width]! - gray[i + width]!);
     }
   }
   return sum / ((width - 2) * (height - 2));
 }
 
 /** La miniature du cadre, pour reconnaître la carte qu'on vient de photographier. */
-export function cardPrint(gray, width, rect) {
+export function cardPrint(gray: Uint8Array, width: number, rect: Rect): CardPrint {
   const columns = Math.floor(rect.width / BLOCK);
   const rows = Math.floor(rect.height / BLOCK);
   const values = new Float32Array(columns * rows);
   for (let y = 0; y < rows * BLOCK; y += 1) {
     for (let x = 0; x < columns * BLOCK; x += 1) {
       const block = Math.floor(y / BLOCK) * columns + Math.floor(x / BLOCK);
-      values[block] += gray[(Math.ceil(rect.y) + y) * width + Math.ceil(rect.x) + x] / (BLOCK * BLOCK);
+      values[block]! += gray[(Math.ceil(rect.y) + y) * width + Math.ceil(rect.x) + x]! / (BLOCK * BLOCK);
     }
   }
   return { columns, rows, values };
 }
 
 /** L'écart entre deux miniatures, au meilleur recalage et à luminosité égale. */
-export function printDistance(a, b) {
+export function printDistance(a: CardPrint, b: CardPrint): number {
   const margin = 3;
   let best = Infinity;
   for (let dy = -margin; dy <= margin; dy += 1) {
     for (let dx = -margin; dx <= margin; dx += 1) {
-      const differences = [];
+      const differences: number[] = [];
       for (let y = margin; y < a.rows - margin; y += 1) {
         for (let x = margin; x < a.columns - margin; x += 1) {
-          differences.push(a.values[y * a.columns + x] - b.values[(y + dy) * b.columns + x + dx]);
+          differences.push(a.values[y * a.columns + x]! - b.values[(y + dy) * b.columns + x + dx]!);
         }
       }
       const light = differences.reduce((sum, value) => sum + value, 0) / differences.length;
@@ -235,14 +269,14 @@ export function printDistance(a, b) {
  * `isNew` dit vrai quand le cadre s'est vidé, ou montre une autre carte.
  */
 export function createBurstMemory(empties = 2) {
-  let last = null;
+  let last: CardPrint | null = null;
   let empty = 0;
   return {
-    taken(print) {
+    taken(print: CardPrint): void {
       last = print;
       empty = 0;
     },
-    isNew(found, print) {
+    isNew(found: boolean, print: CardPrint): boolean {
       empty = found ? 0 : empty + 1;
       if (empty >= empties) last = null;
       return !last || (found && printDistance(last, print) > OTHER_CARD);
@@ -260,9 +294,9 @@ export function createBurstMemory(empties = 2) {
 export function createShutterGate(frames = 4) {
   let held = 0;
   let missed = 0;
-  let recent = [];
+  let recent: number[] = [];
   return {
-    push({ found, motion, sharpness }) {
+    push({ found, motion, sharpness }: AimSample): { progress: number; fire: boolean; waiting: AimWaiting } {
       if (!found || motion > MAX_MOTION) {
         missed += 1;
         if (missed > 1) {

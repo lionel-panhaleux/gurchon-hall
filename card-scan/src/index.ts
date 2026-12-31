@@ -19,3 +19,15 @@ export type { ScanOptions } from "./scan.ts";
 export { matchSetSymbol, symbolOf } from "./symbols/setSymbol.ts";
 export type { SetSymbolMatch, SymbolTemplate } from "./symbols/setSymbol.ts";
 export { preferSymbol } from "./printing/preferSymbol.ts";
+export {
+  cardPrint,
+  createBurstMemory,
+  createShutterGate,
+  guideRect,
+  looksLikeCard,
+  measure,
+  sharpnessOf,
+  sideCoverages,
+  toGray,
+} from "./aim/detect.ts";
+export type { AimSample, AimWaiting, CardPrint, Rect } from "./aim/detect.ts";

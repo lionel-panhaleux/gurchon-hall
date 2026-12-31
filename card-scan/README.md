@@ -4,11 +4,10 @@ Reconnaissance d'une carte VtES sur une photo, entièrement sur l'appareil. On
 photographie une carte ; la librairie propose la carte, ses impressions classées
 et la langue devinée. L'utilisateur confirme dans le formulaire de stock.
 
-Projet annexe de Gurchon Hall, développé à côté de l'application jusqu'à son
-intégration dans la PWA, prévue pour une version majeure. Il n'est relié ni au
-front, ni à `scripts/run.ps1`. Une CI temporaire (`.github/workflows/card-scan.yml`)
-contrôle types, tests et liens de la documentation sur `feat/card-scan` et sur les
-PR qui la visent. Le cadre et les décisions sont dans la
+L'application la compile depuis le Lot 22, qui met le scan en bêta
+([décisions](../docs/lots/22-scan-beta/decisions.md)) : changer `src/` change donc le
+front. `scripts/run.ps1` ne la connaît pas. Types et tests passent dans `ci.yml`, et
+dans `.github/workflows/card-scan.yml` pour `feat/card-scan`, où l'étude continue. Le cadre et les décisions sont dans la
 fiche « Saisir une carte par photo (OCR) » de [`docs/roadmap.md`](../docs/roadmap.md),
 les mesures dans [`docs/lots/a-venir/card-scan-etude.md`](../docs/lots/a-venir/card-scan-etude.md).
 L'agent `card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`.
@@ -24,6 +23,7 @@ npm test              # vitest (sous Windows, depuis PowerShell en C:\…)
 npm run typecheck
 npm run catalog       # écrit scan-catalog.json depuis static.krcg.org
 npm run catalog -- --from-dir <dossier>   # depuis vtes.json et expansions.json locaux
+npm run texts         # écrit data/translated-texts.json, servi par l'application, depuis scan-catalog.json
 npm run symbols       # écrit symbols.json, les modèles des symboles, depuis les scans de krcg
 npm run bench -- --corpus <dossier> [--symbols symbols.json] [--out <rapport.json>] [--baseline <rapport.json>]
 ```
@@ -126,7 +126,7 @@ retirer). La mise en ligne est décrite dans
 [`docs/reference/deploiement.md`](../docs/reference/deploiement.md).
 
 « Auto capture » ouvre la caméra dans la page : la photo part seule quand une
-carte tient immobile dans le cadre de visée (`public/detect.js`, qui cherche un
+carte tient immobile dans le cadre de visée (`src/aim/detect.ts`, qui cherche un
 bord sur chacun des quatre côtés). « Shoot now » déclenche à la main. L'image a
 la résolution du flux vidéo, en général moindre que celle de l'appareil photo ;
 pour une carte de travers, ou un fond trop proche de sa bordure, il reste « Take

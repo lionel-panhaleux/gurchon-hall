@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cardPrint, createBurstMemory, createShutterGate, printDistance, sharpnessOf, guideRect, hasCard, looksLikeCard, measure, straightenAngle, turnedSize } from "../collector/public/detect.js";
-import type { Rect } from "../collector/public/detect.js";
+import { cardPrint, createBurstMemory, createShutterGate, printDistance, sharpnessOf, guideRect, hasCard, looksLikeCard, measure, straightenAngle, turnedSize } from "../src/aim/detect.ts";
+import type { Rect } from "../src/aim/detect.ts";
 
 const WIDTH = 180;
 const HEIGHT = 320;

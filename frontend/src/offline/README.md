@@ -1113,6 +1113,16 @@ tableau de motifs (`RefusalLine`), chacun un tableau de `RefusalSegment
 serveur (`rejection-reason`). Les tests lisent la section « messages » des deux
 tables de cas.
 
+## Cartes scannées à confirmer (Lot 22, bêta)
+
+`vtes/scans.ts` garde les photos et les lectures en attente dans une base à part,
+`<base du compte>-scans`, hors du miroir et de sa version. Rien de cette base ne part au
+serveur. `confirmScan` ajoute la carte par un `stock.upsert` ordinaire, puis supprime le
+scan et sa photo ; les confirmations passent l'une après l'autre, parce que
+l'opération porte un état et non un ajout. `deleteExpiredPhotos` applique la durée de
+garde de 7 jours, à l'ouverture de l'application puis toutes les heures. `runtime.purge()`
+supprime aussi cette base. Décisions : `docs/lots/22-scan-beta/decisions.md`.
+
 ## Versionnage du schéma IndexedDB
 
 Une base IndexedDB a un seul numéro de version pour toutes ses tables. Le schéma
@@ -1188,8 +1198,10 @@ sous vitest). L'appli l'importe directement : `import { registerServiceWorker } 
 Les routes de l'API n'ont pas de préfixe `/api`, donc rien ne les distingue d'une
 route de l'app. `apiRoutes.ts` les liste, et `vite.config.ts` en fait la
 `navigateFallbackDenylist` : une navigation vers `/sync` ne reçoit jamais la coquille
-HTML. `/vdb` (Lot 9, lecture d'un deck VDB par le serveur) y est entré avec sa route. Les appels `fetch` de la file ne sont pas interceptés (pas de `runtimeCaching`),
-et le precache ne porte que les fichiers du build. Un test compare la liste à
+HTML. `/vdb` (Lot 9, lecture d'un deck VDB par le serveur) y est entré avec sa route. Les appels `fetch` de la file ne sont pas interceptés : la seule
+règle de `runtimeCaching` garde les fichiers de lecture des cartes
+(`assets/ocr/<empreinte>/`, Lot 22), exclus du precache et pris au premier scan. Le
+precache ne porte que les fichiers du build. Un test compare la liste à
 `contracts/openapi.json` : une nouvelle ressource au contrat sans entrée ici fait
 échouer la suite.
 

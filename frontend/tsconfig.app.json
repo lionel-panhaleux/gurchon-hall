@@ -13,6 +13,8 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    // La librairie de reconnaissance des cartes, prise dans le dépôt (Lot 22).
+    "paths": { "gurchon-card-scan": ["../card-scan/src/index.ts"] },
 
     "strict": true,
     "noUnusedLocals": true,

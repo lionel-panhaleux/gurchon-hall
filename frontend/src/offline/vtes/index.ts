@@ -509,3 +509,16 @@ export {
   useLocalVenues,
   useReprintChoices,
 } from "./hooks";
+export {
+  PHOTO_RETENTION_MS,
+  ScansDb,
+  addScan,
+  confirmScan,
+  deleteExpiredPhotos,
+  deleteScansDb,
+  listScans,
+  saveReading,
+  scansDbName,
+  scansDbOf,
+} from "./scans";
+export type { ScanChoice, ScanReading, ScanRow } from "./scans";

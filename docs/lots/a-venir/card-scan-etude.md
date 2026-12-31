@@ -32,6 +32,7 @@ rapports complets restent hors du dépôt.
 | 2026-12-30 | Rafale accélérée : détection des bords précalculée, 4 images au lieu de 5, et carte suivante posée sur la précédente sans vider le cadre (miniature recalée, seuil 18 réglé sur 55 photos). La visée devra suivre dans `src/` à l'intégration : elle vit aujourd'hui dans `collector/`, qui sera retiré. |
 | 2026-12-30 | 2 des 11 premières photos de la rafale accélérée floues, plusieurs autres molles : la netteté se jugeait sur l'image réduite à 320 px. Elle se mesure désormais sur le texte en pleine résolution, et la photo attend qu'elle se pose. Effet à vérifier sur téléphone. |
 | 2026-12-30 | La page de collecte redresse la photo avant l'envoi (carte couchée ou penchée d'au moins 1,5°), sans recadrer, et garde l'angle appliqué avec la photo (`straightened`). La photo redressée est réencodée et l'original n'est pas envoyé, sauf si la case est décochée. |
+| 2026-12-31 | Le scan sort en bêta dans l'application sans attendre une version majeure, avec une liste « À confirmer » au lieu d'un formulaire par scan : Lot 22 ([décisions](../22-scan-beta/decisions.md)), qui remplace les première et troisième lignes de ce tableau. L'étude continue ici. |
 
 ## Retrait de l'outil de collecte
 

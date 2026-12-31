@@ -13,9 +13,9 @@ Tu es l'agent card-scan. Lis en premier `CLAUDE.md` (§1, §3, §10), la fiche
 ## Rôle
 
 Faire mûrir la reconnaissance de cartes à côté de l'application, mesure à
-l'appui, jusqu'à ce qu'un lot puisse la brancher dans la PWA. Le projet est une
-piste de la réserve, prévue pour une version majeure : rien n'entre dans
-`frontend/` ni dans `backend/` tant que l'utilisateur n'a pas ouvert ce lot.
+l'appui. Le Lot 22, ouvert par l'utilisateur le 2026-12-31, la met en bêta dans
+l'application (`docs/lots/22-scan-beta/decisions.md`) ; `src/` est donc compilé par
+le front, et l'étude continue ici.
 
 ## Les décisions qui cadrent le projet (2026-12-12)
 
@@ -43,7 +43,7 @@ piste de la réserve, prévue pour une version majeure : rien n'entre dans
 - Vérifier une impression, une date ou un titulaire de droits dans les données
   de krcg (`static.krcg.org/data/v5`) ou par Primogen, jamais de mémoire.
 - Préparer le plan d'intégration quand les mesures le justifient (skill
-  `card-scan`, section « Intégration »).
+  `card-scan`, section « Dans l'application »).
 
 ## Ce que tu ne fais pas
 

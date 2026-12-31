@@ -5,10 +5,10 @@ description: Développer la librairie gurchon-card-scan (`card-scan/`), qui reco
 
 # Librairie gurchon-card-scan
 
-Projet annexe, développé à côté de l'application jusqu'à son intégration (fiche
-« Saisir une carte par photo (OCR) », `docs/roadmap.md`). Il n'est relié ni au
-front, ni à `run.ps1` : on lance ses commandes depuis `card-scan/`. Sa CI est
-temporaire et à part (`.github/workflows/card-scan.yml`).
+Développée à côté de l'application, et compilée par le front depuis le Lot 22 (scan en
+bêta, `docs/lots/22-scan-beta/decisions.md`). `run.ps1` ne la connaît pas : on lance ses
+commandes depuis `card-scan/`. Sa CI est un job de `ci.yml`, doublé par
+`.github/workflows/card-scan.yml` pour la branche `feat/card-scan`.
 
 ## Structure
 
@@ -19,6 +19,8 @@ temporaire et à part (`.github/workflows/card-scan.yml`).
   modèle entraîné s'ajoute ici sans toucher au cœur.
 - `src/locate/` : place de la carte dans la photo, remise à plat, image à lire.
   La page de collecte s'en sert aussi, servie sans ses types.
+- `src/aim/` : la visée (carte immobile, nette, pas encore prise), commune à
+  l'application et à la page de collecte.
 - `src/symbols/` : reconnaissance du symbole d'extension sur la carte à plat, par
   corrélation des contours avec des modèles tirés des scans de krcg
   (`symbols.json`, hors du dépôt). `printing/preferSymbol.ts` en tire l'ordre des
@@ -37,6 +39,8 @@ temporaire et à part (`.github/workflows/card-scan.yml`).
 - `npm test`, `npm run typecheck` : à garder verts à chaque changement.
 - `npm run catalog` (ou `-- --from-dir <dossier>`) : écrit `scan-catalog.json`
   depuis krcg.
+- `npm run texts` : écrit `data/translated-texts.json` (textes français et espagnols,
+  versionné, servi par l'application) depuis `scan-catalog.json`.
 - `npm run symbols -- --exclude corpus/all/labels.json` : écrit `symbols.json`,
   sans les cartes du jeu d'étude.
 - `npm run bench -- --corpus <dossier> [--symbols symbols.json] [--baseline <rapport>]` :
@@ -98,21 +102,20 @@ une PR vers la branche du projet.
 - Le banc rend `matchMsMean` et `matchMsMax` à côté des temps de lecture : le
   temps du rapprochement se suit à part de celui de l'OCR.
 
-## Intégration (au lot qui branchera le scan)
+## Dans l'application (Lot 22)
 
-- Dépendance locale du front (`"gurchon-card-scan": "file:../card-scan"`), ou
-  déplacement du dossier dans le dépôt du front : à trancher au plan du lot.
-- Un adaptateur côté front construit les `ScanCard` depuis le miroir Dexie
-  (carte, traductions, impressions et leurs dates) ; la librairie ne lit pas Dexie.
-- Les modèles de langue se servent depuis l'application (`langPath`), dans un
-  cache rempli à la première utilisation, **hors du precache** (pwa-offline).
-- Le moteur tourne dans un worker, créé une fois par séance de scan.
-- La validation du formulaire passe par les opérations `/sync` existantes
-  (`stock.upsert` avec rangement facultatif) : ni type d'opération, ni
-  migration, ni route.
-- Fusionner la CI temporaire `.github/workflows/card-scan.yml` (branche
-  `feat/card-scan` seulement) dans `ci.yml`, puis supprimer le fichier et
-  retirer de `ci.yml` l'exclusion `branches-ignore: [feat/card-scan]`. Garder
-  Node 24 pour le job card-scan tant que la librairie s'exécute sans compilation.
-- Revérifier les quatre acquis de la v1 (CLAUDE.md §3) : le scan ajoute un
-  chemin de saisie, il ne doit rien casser au hors-ligne.
+- Le front prend `src/index.ts` par un alias (`gurchon-card-scan`, `vite.config.ts`,
+  `vitest.config.ts`, `tsconfig.app.json`), sans dépendance npm. Un changement ici
+  change donc l'application : relancer aussi le build et les tests de `frontend/`.
+- `frontend/src/features/scan/` : `scanCatalog.ts` construit les `ScanCard` depuis le
+  miroir Dexie, `scan.worker.ts` lit hors du fil principal, `scanQueue.ts` lit une photo
+  à la fois, `aim.ts` et `camera.ts` tiennent la rafale.
+- `frontend/src/offline/vtes/scans.ts` : la base des scans en attente, la durée de
+  garde des photos et la confirmation, qui passe par `stock.upsert`.
+- `frontend/ocrAssets.ts` sert le moteur, ses modèles et les textes traduits, **hors du
+  precache**. Un nouveau fichier de lecture s'ajoute là, et le nombre d'entrées du
+  cache `ocr` (`vite.config.ts`) se revoit.
+- `engines/tesseract.ts` sert au banc ; l'application a son adaptateur
+  (`ocrEngine.ts`), qui charge les fichiers servis par elle.
+- Reste à faire quand l'étude s'arrête : supprimer `card-scan.yml` et l'exclusion
+  `branches-ignore: [feat/card-scan]` de `ci.yml`.

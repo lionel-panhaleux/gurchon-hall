@@ -1,8 +1,10 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { navigateFallbackDenylist } from "./src/offline/apiRoutes.ts";
 import { appIdentity, stagingIdentity } from "./stagingBuild.ts";
+import { OCR_DIR, ocrAssets } from "./ocrAssets.ts";
 import packageJson from "./package.json" with { type: "json" };
 
 // PWA minimale (Lot 0) : app shell installable et utilisable hors-ligne.
@@ -39,7 +41,13 @@ const appVersion: string = packageJson.version;
 const staging = loadEnv("production", import.meta.dirname, "VITE_").VITE_APP_ENV === "staging";
 const identity = appIdentity(staging);
 
+/** La librairie de reconnaissance des cartes, prise dans le dépôt (Lot 22). */
+const cardScanEntry = fileURLToPath(new URL("../card-scan/src/index.ts", import.meta.url));
+
 export default defineConfig({
+  resolve: { alias: { "gurchon-card-scan": cardScanEntry } },
+  // `npm run dev` lit la librairie hors de `frontend/`.
+  server: { fs: { allow: [".", "../card-scan/src"] } },
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
   // Découpage du chunk d'entrée (2026-12-08) : React et Dexie, chargés d'emblée,
   // en faisaient 617 kB à eux seuls avec la couche hors ligne (avertissement de
@@ -61,6 +69,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    ocrAssets(),
     staging && stagingIdentity(),
     VitePWA({
       // prompt (Lot 12, A6) : une nouvelle version installée attend que
@@ -128,6 +137,9 @@ export default defineConfig({
         // icônes de discipline, de type, de coût et de clan s'affichent hors
         // ligne dès la première ouverture, sans appel à static.krcg.org.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2,otf}"],
+        // La lecture des cartes (Lot 22) reste hors du precache : trop lourde pour
+        // qui ne scanne pas.
+        globIgnores: [`${OCR_DIR}/**`],
         // Permet à la SPA de s'ouvrir hors-ligne sur n'importe quelle route
         // cliente (ex. /decks, /parties) en retombant sur l'app shell.
         navigateFallback: "/index.html",
@@ -135,7 +147,18 @@ export default defineConfig({
         // Pas de runtimeCaching pour l'API : volontairement absent (cf. plus haut).
         // Les GET d'API ne sont ni interceptés ni mis en cache par le SW ;
         // ils suivent le comportement réseau normal du navigateur.
-        runtimeCaching: [],
+        //
+        // Seule exception, hors API : les fichiers de lecture des cartes, gardés
+        // à la première utilisation pour scanner ensuite hors ligne. Leur adresse
+        // porte leur empreinte : ils ne se revérifient jamais. Un appareil en
+        // charge cinq ; au-delà, ceux d'une version précédente s'en vont.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/ocr\/[^/]+\/[^/]+$/,
+            handler: "CacheFirst",
+            options: { cacheName: "ocr", expiration: { maxEntries: 5 } },
+          },
+        ],
       },
       devOptions: {
         // Active le SW en dev (utile pour vérifier l'enregistrement sans

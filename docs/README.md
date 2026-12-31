@@ -93,6 +93,7 @@ est aujourd'hui dans `reference/`.
 | 15 : Refonte de l'accueil | v2.6.0 | [plan](lots/15-accueil/plan.md), [recette](lots/19-aide-utilisateur/recette.md) (commune avec le Lot 19), [décisions](lots/15-accueil/decisions.md) | livré le 2026-12-30 (en production, PR #97) |
 | 19 : Centre d'aide et tutoriels (première livraison) | v2.6.0 | [plan](lots/19-aide-utilisateur/plan.md), [recette](lots/19-aide-utilisateur/recette.md), [décisions](lots/19-aide-utilisateur/decisions.md) | livré le 2026-12-30 (en production, PR #97) ; le reste du lot est en v3 |
 | 20 : Lien avec Master of the Night | v2.7.0 | [plan](lots/20-lien-jeu/plan.md), [décisions](lots/20-lien-jeu/decisions.md), [format](reference/lien-jeu.md) | en cours, ouvert le 2026-12-30 |
+| 22 : Scan des cartes en bêta | | [décisions](lots/22-scan-beta/decisions.md), [étude](lots/a-venir/card-scan-etude.md) | en cours, ouvert le 2026-12-31 |
 
 Les Lots 0 à 2 n'ont pas de plan propre ; leurs décisions sont dans
 [`lots/00-02-socle/decisions.md`](lots/00-02-socle/decisions.md). Le Lot 10 a été
@@ -111,7 +112,7 @@ corrections hors lot).
 | Synchronisation Archon (v3) | [`brief-archon.md`](lots/a-venir/brief-archon.md) | proposition, non commencé |
 | Centre d'aide et domaine dédié (v3.0.0) | [`aide-plan.md`](lots/a-venir/aide-plan.md) | première réflexion, reprise par le Lot 19 (V23) |
 | Lot 19, suite : domaine dédié et PostgreSQL (v3) | [`plan.md`](lots/19-aide-utilisateur/plan.md) | cadrage proposé, à valider ; centre d'aide et deux tutoriels livrés en v2.6.0 (V24, V25) ; Identity et SSO retardés (V23) |
-| Saisir une carte par photo (OCR) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | étude en cours dans la librairie [`card-scan/`](../card-scan/README.md), hors lot ; version majeure |
+| Saisir une carte par photo (OCR) | [`card-scan-etude.md`](lots/a-venir/card-scan-etude.md) | étude en cours dans la librairie [`card-scan/`](../card-scan/README.md) ; première version dans l'application en bêta, Lot 22 ([décisions](lots/22-scan-beta/decisions.md)) |
 | Ouvrir un deck depuis un autre site | [`liens-et-partage.md`](lots/a-venir/liens-et-partage.md) | proposition : `registerProtocolHandler` à écarter, `share_target` comme piste |
 
 ## Incidents

@@ -15,8 +15,8 @@ on:
   pull_request:
     # Temporaire : les PR d'itération du projet annexe card-scan visent
     # feat/card-scan et ne touchent que card-scan/ ; elles passent par
-    # card-scan.yml. Exclusion à retirer quand card-scan.yml sera fusionné ici, à
-    # la mise en production (docs/lots/a-venir/card-scan-etude.md).
+    # card-scan.yml. Exclusion à retirer avec card-scan.yml, à la fin de l'étude
+    # (docs/lots/a-venir/card-scan-etude.md).
     branches-ignore: [feat/card-scan]
   workflow_dispatch:
 
@@ -59,6 +59,37 @@ jobs:
 
       - name: Liens relatifs et chemins docs/… présents
         run: node scripts/check-docs-links.mjs
+
+  # La librairie de reconnaissance des cartes, que le front compile (Lot 22). Node 24
+  # et non 22 : elle exécute son TypeScript sans compilation (bench/, scripts npm).
+  # card-scan.yml garde les mêmes contrôles pour la branche feat/card-scan tant que
+  # l'étude continue.
+  card-scan:
+    name: card-scan (types et tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: card-scan
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: card-scan/package-lock.json
+
+      - name: Install (npm ci)
+        run: npm ci
+
+      - name: Types (tsc)
+        run: npm run typecheck
+
+      - name: Tests (vitest)
+        run: npm test
 
   backend:
     name: Backend (FastAPI / pytest / contrat OpenAPI)

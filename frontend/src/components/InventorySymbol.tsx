@@ -8,6 +8,7 @@ import {
   BriefcaseIcon,
   CardsIcon,
   CrownIcon,
+  ScanIcon,
   CubeIcon,
   DeskIcon,
   DresserIcon,
@@ -141,6 +142,15 @@ export function LoansSymbol({ size = 18 }: { size?: number }) {
   return (
     <span className="inventory-symbol inventory-symbol--loans" data-icon="loans">
       <ArrowsLeftRightIcon size={size} aria-hidden="true" />
+    </span>
+  );
+}
+
+/** Symbole de « À confirmer » (Lot 22) : les cartes scannées en attente, même trait neutre. */
+export function ScansSymbol({ size = 18 }: { size?: number }) {
+  return (
+    <span className="inventory-symbol inventory-symbol--loans" data-icon="scans">
+      <ScanIcon size={size} aria-hidden="true" />
     </span>
   );
 }

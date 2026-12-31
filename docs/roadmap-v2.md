@@ -281,6 +281,13 @@ changeant ; les lots suivants donnent des v2.x.
     [lots/20-lien-jeu/](lots/20-lien-jeu/plan.md), format dans
     [reference/lien-jeu.md](reference/lien-jeu.md).
 
+30. **Lot 22 : Scan des cartes en bêta**, *ouvert le 2026-12-31 à la demande de
+    l'utilisateur, version attribuée à la mise en service.* Photographier des cartes
+    à la suite, puis confirmer ou corriger chaque lecture dans « À confirmer »,
+    dans la Collection. La lecture se fait sur l'appareil, aucune photo n'est
+    envoyée. Décisions, limites et recette dans
+    [lots/22-scan-beta/decisions.md](lots/22-scan-beta/decisions.md).
+
 ## Décisions de la v2
 
 Proposition rédigée le 2026-11-17, le jour où la v1.0.0 est passée en
@@ -905,6 +912,7 @@ attribué à l'ouverture, à la place que l'utilisateur choisira à ce moment-l�
 | … | entre v2.3 et v2.4 : relecture de la branche de refonte d'apparence (V16), livrée avec le Lot 18 | Lot 17 | |
 | 18 | v2.4 : changer l'impression d'une ligne de deck, proxies et possédés, d'un bloc (`deck_card.reprint`, R21) ; « Remplacer des proxies » replié (V13, V15, D15 du lot) | relecture de la refonte d'apparence (V16) | |
 | 20 | v2.7 : lien avec Master of the Night, partie reçue et liste jouée (V27) | Lots 7, 8 et 9 | |
+| 22 | scan des cartes en bêta : rafale, lecture sur l'appareil, « À confirmer » dans la Collection ; ouvert le 2026-12-31 | étude `card-scan/` | |
 | 16 | import d'une collection VDB, reporté (V11) ; à livrer en dernier, seul lot restant de la v2 (V21, V26) | Lot 14, un export avec extension et langue | |
 | … | Archon, en v3 (V20) | rôle DEV (V6), support des comptes de la v3 (V19) | conditionnel |
 

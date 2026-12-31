@@ -81,7 +81,7 @@ plus bas, marquée du lot qui la reprend ; les autres ont quitté ce fichier.
 | Statistiques de deck | répartition des disciplines de la bibliothèque et courbe des coûts ; le compte par type, les totaux de sang et de pool, les groupes et la capacité moyenne de la crypte sont livrés par le lot Affichage des decks | quand le besoin apparaît, le miroir a déjà tout |
 | Historique des versions d'un deck | comparer deux versions quelconques, revenir à une version passée ; le Lot 8 livre les versions figées au jeu et les changements depuis la version précédente | quand le besoin apparaît, les versions sont au miroir |
 | Légalité d'un deck vivant à une date choisie | `GET /decks/{id}/legalite` reste évalué au jour ; le Lot 8 n'a ouvert la date que pour une version jouée | si un verdict rétrospectif sur un deck non joué se demande |
-| Saisir une carte par photo (OCR) | photographier une carte pour l'ajouter au stock : l'application reconnaît la carte sur le téléphone, sans service externe, propose son extension si elle le peut, puis on précise langue, quantité et rangement (conception plus bas) | une version majeure (décision de l'utilisateur du 2026-12-12), après l'étude menée dans `card-scan/` ([journal](lots/a-venir/card-scan-etude.md)) |
+| Saisir une carte par photo (OCR) | photographier une carte pour l'ajouter au stock : l'application reconnaît la carte sur le téléphone, sans service externe, propose son extension si elle le peut, puis on précise langue, quantité et rangement (conception plus bas) | en bêta par le Lot 22 ([décisions](lots/22-scan-beta/decisions.md)), ouvert le 2026-12-31 ; l'étude continue dans `card-scan/` ([journal](lots/a-venir/card-scan-etude.md)) |
 
 #### Lien public vers une decklist, vivant ou figé (livré au Lot 13)
 
@@ -210,15 +210,17 @@ langue), gardé hors du dépôt, et rend des taux suivis d'un essai à l'autre :
 en tête, carte parmi les trois premières, extension en tête, copyright lu, langue
 juste, temps de lecture. Les mesures et décisions sont tenues dans
 [`lots/a-venir/card-scan-etude.md`](lots/a-venir/card-scan-etude.md) ; l'agent
-`card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`. Rien
-n'entre dans `frontend/` avant l'ouverture du lot.
+`card-scan` en a la charge, avec les skills `card-scan` et `etude-ocr`. Le
+Lot 22 ([décisions](lots/22-scan-beta/decisions.md)), ouvert le 2026-12-31, met une
+première version en bêta dans l'application ; il remplace le formulaire par scan décrit
+plus haut par une liste « À confirmer ».
 
 **Où en est l'étude (2026-12-31).** Sur 180 photos, la bonne carte sort en tête
 169 fois et, parmi elles, la bonne extension 145 fois. La langue est juste 167
 fois, l'année de copyright lue 134 fois. La carte est localisée et remise à plat
 avant la lecture, puis reconnue par son texte autant que par son titre ; le
-symbole d'extension aide à classer les impressions. Avant d'ouvrir un lot, il
-reste à mesurer le temps de scan sur un téléphone, à alléger les modèles de
+symbole d'extension aide à classer les impressions (la bêta n'a pas encore ces
+modèles). Il reste à mesurer le temps de scan sur un téléphone, à alléger les modèles de
 symboles (6,5 Mo) et à vérifier les droits sur ces découpes de scans.
 
 Le jeu d'étude vise au moins trente photos des cartes de l'utilisateur : anglais

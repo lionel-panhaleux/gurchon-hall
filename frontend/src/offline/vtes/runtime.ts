@@ -5,6 +5,7 @@ import { Outbox, type EnqueueItem, type EnqueueOptions } from "../core/outbox";
 import { SyncEngine, type SyncEngineOptions } from "../core/syncEngine";
 import type { OutboxEntry } from "../core/types";
 import type { OfflineRuntime } from "../react/context";
+import { deleteScansDb } from "./scans";
 import { CatalogMemory } from "./catalogMemory";
 import { DEFAULT_DB_NAME, VtesOfflineDb } from "./db";
 import {
@@ -1304,6 +1305,7 @@ export function createVtesOffline(options: VtesOfflineOptions = {}): VtesOffline
       // `Dexie#delete()` ferme la base si elle est encore ouverte, puis
       // supprime la base IndexedDB entière (miroirs, file, `settled`, `refs`).
       await db.delete();
+      await deleteScansDb(db.name);
     },
   };
 }

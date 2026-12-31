@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
-import { InventorySymbol, LoansSymbol } from "../../components/InventorySymbol";
+import { InventorySymbol, LoansSymbol, ScansSymbol } from "../../components/InventorySymbol";
 import { INVENTORY_COLOR_LABELS, INVENTORY_ICON_LABELS } from "../../components/inventoryLabels";
 import { LoadingState } from "../../components/Loading";
 import { BackRow, Sheet } from "../../components/Sheet";
@@ -35,7 +35,9 @@ import {
   type ChoosableKind,
   type InventoryDraft,
 } from "./inventoriesModel";
+import { plural } from "../../labels";
 import { loanTotals, totalsLabel } from "../loans/loansModel";
+import { useScans } from "../scan/useScans";
 
 /** Ce que la feuille montre : la liste, l'éditeur (nouveau rangement ou rangement existant), puis les deux temps d'une suppression. */
 type View =
@@ -432,12 +434,15 @@ export function InventoriesSheet({
   onClose,
   onShow,
   onShowLoans,
+  onShowScans,
 }: {
   onClose: () => void;
   /** Filtre la Collection sur ce rangement (et referme la feuille). */
   onShow: (key: InventoryKey) => void;
   /** Ouvre « Mes prêts », le rangement fictif des prêts (Lot 14b, D8). */
   onShowLoans?: () => void;
+  /** Ouvre « À confirmer », les cartes scannées en attente (Lot 22). */
+  onShowScans?: () => void;
 }) {
   const id = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -470,6 +475,7 @@ export function InventoriesSheet({
           onView={setView}
           onShow={onShow}
           onShowLoans={onShowLoans}
+          onShowScans={onShowScans}
           onClose={onClose}
         />
       )}
@@ -499,6 +505,24 @@ function LoansRow({ onShow }: { onShow: () => void }) {
   );
 }
 
+/** « À confirmer » (Lot 22, bêta) : l'autre rangement fictif, celui des cartes scannées. */
+function ScansRow({ onShow }: { onShow: () => void }) {
+  const scans = useScans();
+  return (
+    <li className="inventory-row" data-testid="inventory-scans-row" data-kind="scans">
+      <ScansSymbol size={22} />
+      <div className="inventory-row__main">
+        <button type="button" className="inventory-row__name" onClick={onShow} data-testid="inventory-scans-name">
+          À confirmer
+        </button>
+        <span className="inventory-row__sub">
+          Rangement fictif{scans !== undefined && ` · ${plural(scans.length, "carte scannée", "cartes scannées")}`}
+        </span>
+      </div>
+    </li>
+  );
+}
+
 function InventoriesBody({
   view,
   inventories,
@@ -506,6 +530,7 @@ function InventoriesBody({
   onView,
   onShow,
   onShowLoans,
+  onShowScans,
   onClose,
 }: {
   view: View;
@@ -514,6 +539,7 @@ function InventoriesBody({
   onView: (view: View) => void;
   onShow: (key: InventoryKey) => void;
   onShowLoans?: () => void;
+  onShowScans?: () => void;
   onClose: () => void;
 }) {
   const toList = () => onView({ name: "list" });
@@ -558,6 +584,14 @@ function InventoriesBody({
           </Fragment>
         ))}
         {loansRow && !inventories.some((inventory) => inventory.kind === "unsorted") && loansRow}
+        {onShowScans && (
+          <ScansRow
+            onShow={() => {
+              onShowScans();
+              onClose();
+            }}
+          />
+        )}
       </ul>
       <div className="sheet-form__footer">
         <button

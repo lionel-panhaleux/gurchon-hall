@@ -52,10 +52,10 @@ le back lit ce dossier au lieu de joindre vdb.im, ce que font les e2e),
 (Lot 12 : refus `/sync` comptés par motif, par type et par jour, base ouverte en
 lecture seule, sur le VPS ou sur une copie).
 Front (depuis `frontend/`) : `npm run lint`, `npm run typecheck:tests` (contrôle de
-types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3580 tests sur 219 fichiers, à lancer depuis PowerShell en
+types de `tests/` par `tsconfig.test.json`, depuis le Lot 12), `npm run test` (vitest, 3636 tests sur 224 fichiers, à lancer depuis PowerShell en
 `C:\…` et non depuis Git Bash en `/c/…`, où chaque fichier échoue),
-`npm run test:e2e` (Playwright, 205 tests sur quatre projets : à 390 × 844, 10 dans
-`chromium` et 105 contre un vrai back sur base éphémère (projet `real-backend`, cf.
+`npm run test:e2e` (Playwright, 207 tests sur quatre projets : à 390 × 844, 10 dans
+`chromium` et 107 contre un vrai back sur base éphémère (projet `real-backend`, cf.
 `frontend/tests/e2e-real/`) ; à 1440 × 900, 5 dans `desktop` et 85 dans
 `desktop-real-backend` ; si un back de développement tourne et que
 `frontend/.env.local` pointe dessus, comme après `run.ps1 preview`, trois tests du
@@ -140,7 +140,8 @@ défaut), la comparaison d'une liste partagée à un deck
 depuis la v1.2.1), le journal des versions (`#/compte/versions`, depuis la v2.5.1),
 le centre d'aide (`#/aide` et `#/aide/<article>`, depuis la v2.6.0),
 la checklist d'assemblage d'un deck
-(`#/decks/<clé>/checklist`, depuis le Lot 17) (`frontend/src/features/`, routeur
+(`#/decks/<clé>/checklist`, depuis le Lot 17), les cartes scannées à confirmer
+(`#/collection?rangement=a-confirmer`, bêta du Lot 22, pas encore en production) (`frontend/src/features/`, routeur
 à hash `/#/...`), ainsi que les écrans de compte du Lot 6 (connexion, inscription,
 compte, déconnexion) et l'écran Compte du Lot 12 (`#/compte` : mot de passe,
 sessions, export, accès à Synchronisation, versions, et « Listes partagées » depuis
@@ -243,7 +244,7 @@ sans perte après une mise à jour.
 ├─ scripts/                   ← commandes unifiées (install/test/build/dev, .ps1 + .sh)
 │                               et check-pwa-installability.mjs
 ├─ card-scan/                 ← projet annexe gurchon-card-scan : reconnaissance d'une
-│                               carte par photo, sur l'appareil (étude, hors front et CI)
+│                               carte par photo, sur l'appareil (compilée par le front, Lot 22)
 ├─ ops/                       ← playbook Ansible de mise en ligne (Lot 11), autonome :
 │                               rôles, inventaire, jeton GitHub (ignoré par git),
 │                               fetch_backups.sh et sauvegardes/ (ignoré, Lot 12)

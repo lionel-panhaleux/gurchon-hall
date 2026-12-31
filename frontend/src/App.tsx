@@ -24,6 +24,7 @@ import { CopiedVdbLinkIntake } from "./features/decks/vdb/CopiedVdbLinkIntake";
 import { GameLinkIntake } from "./features/games/GameLinkIntake";
 import { AppUpdateDialog } from "./features/sync/AppUpdateDialog";
 import { SyncStatusBar } from "./features/sync/SyncStatusBar";
+import { useExpiredPhotosCleanup } from "./features/scan/useScans";
 import { TourProvider } from "./features/tour/TourProvider";
 import { useTour } from "./features/tour/TourContext";
 import { plural } from "./labels";
@@ -489,6 +490,7 @@ const SLASH_BINDING = (onSearchPage: boolean): ShortcutBinding => ({
  * saisie passe par la file d'écritures. Aucune route n'attend le réseau.
  */
 function AppShell() {
+  useExpiredPhotosCleanup();
   const online = useConnectivity();
   const { activeKey: tourKey } = useTour();
   const route = useRoute();

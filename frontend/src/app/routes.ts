@@ -27,10 +27,11 @@ export type StockIntent = "add" | "bundle";
  * (un rangement du serveur, `<id>` numérique, « Non rangé » compris),
  * `rangement=ref:<uuid>` pour un rangement créé hors ligne, `rangement=decks` pour
  * « Dans un deck », `rangement=prets` pour « Mes prêts » (Lot 14b, D8 : le rangement
- * fictif des prêts, valeur interne `"loans"`). Contrairement à l'intention, il reste
+ * fictif des prêts, valeur interne `"loans"`). `rangement=a-confirmer` pour « À confirmer » (Lot 22, valeur interne `"scans"`) :
+ * les cartes scannées qui attendent une validation. Contrairement à l'intention, il reste
  * dans l'adresse : un lien et le retour arrière le gardent.
  */
-export type StockInventoryParam = InventoryKey | "decks" | "loans";
+export type StockInventoryParam = InventoryKey | "decks" | "loans" | "scans";
 /**
  * `duplicate` et `compare` (Lot 13, D5, A8, A9) portent une liste partagée dans
  * l'adresse (`liste=<jeton>`, `revision=<écarts bruts>`), voir `SharedListRef`.
@@ -106,13 +107,14 @@ const DECKS_FILTER_PARAMS: Record<Exclude<DecksFilter, "played">, string> = {
   all: "tous",
 };
 
-const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks|prets)$/;
+const INVENTORY_PARAM = /^(?:\d+|ref:[A-Za-z0-9-]+|decks|prets|a-confirmer)$/;
 
 /** Le rangement filtré d'un hash de Collection ; `undefined` sans paramètre valide. */
 function inventoryParamOf(hash: string): StockInventoryParam | undefined {
   const value = new URLSearchParams(hash.split("?")[1] ?? "").get("rangement");
   if (value === null || !INVENTORY_PARAM.test(value)) return undefined;
   if (value === "prets") return "loans";
+  if (value === "a-confirmer") return "scans";
   return (/^\d+$/.test(value) ? `id:${Number(value)}` : value) as StockInventoryParam;
 }
 
@@ -129,6 +131,7 @@ function stockRoute(hash: string): Route {
 function stockHref(route: Route & { name: "stock" }): string {
   const params: string[] = [];
   if (route.inventory === "loans") params.push("rangement=prets");
+  else if (route.inventory === "scans") params.push("rangement=a-confirmer");
   else if (route.inventory) params.push(`rangement=${route.inventory.replace(/^id:/, "")}`);
   if (route.intent) params.push(`action=${STOCK_ACTION_PARAMS[route.intent]}`);
   return params.length > 0 ? `#/collection?${params.join("&")}` : "#/collection";
